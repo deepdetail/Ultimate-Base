@@ -355,6 +355,15 @@ body.in-mission #toasts{top:calc(env(safe-area-inset-top,0px) + 130px)}
 .msl.ready{border-color:#ff4d5e;animation:mslReady .6s ease-in-out infinite alternate}
 @keyframes mslReady{from{box-shadow:0 0 0 0 rgba(255,77,94,0),0 4px 10px rgba(0,0,0,.4)}to{box-shadow:0 0 0 7px rgba(255,77,94,.55),0 4px 10px rgba(0,0,0,.4)}}
 .msl.empty{filter:grayscale(1) brightness(.75);opacity:.6}
+/* round 7: rounds left on FIRE (500 to start): orange when low, gray when empty. Tap the radar for the whole map */
+.fire b.ammo{font:800 13px/1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.fire.low{border-color:#ffb347}.fire.low b.ammo{color:#ffe0a8}
+.fire.empty{filter:grayscale(.85) brightness(.8)}
+#minimap{cursor:pointer}
+.paylist{display:flex;flex-direction:column;gap:2px;margin:8px 0 4px;font-size:13px}
+.paylist div{display:flex;justify-content:space-between;gap:12px;padding:3px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.paylist div span{color:var(--muted,#9aa4ad)}.paylist div b{font-variant-numeric:tabular-nums}
+.paylist div.miss b{color:var(--muted,#9aa4ad);font-weight:600;opacity:.75}
 .boost{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:54px;height:124px;border-radius:18px;border:3px solid #ffd27a;background:linear-gradient(180deg,#ffb347,#d9661f);color:#2a1400;font:800 11px/1 var(--font-display);letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;box-shadow:0 4px 10px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
 .pedals{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:flex-end;gap:12px}
 .pedal{border-radius:14px;font:800 13px/1 var(--font-display);letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 4px 10px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -3037,7 +3046,7 @@ function missionSheet(vid){
     <div class="label">Challenge</div>
     <div class="tabs">${MTIERS.map((tt,i)=>`<button data-act="mtier" data-t="${i}" data-v="${v.id}" class="${i===ti?'on':''}">${tt.name}</button>`).join('')}</div>
     <div class="muted" style="font-size:12px">${esc(MTIERS[ti].desc)}${ti!==tierAuto()?` Picked for testing: your mission wins suggest ${MTIERS[tierAuto()].name}.`:''}</div>`}
-    <div class="muted" style="font-size:12px">${v.cat==='air'?(mk==='moab'?'A low-level run up the canyons, under a giant rock arch':'A low-level run through the valleys and along the shore'):'Heading out toward '+esc(route[0])}.${v.cat==='air'?` Your ${esc(misWpn(v).name)} fire${/s$/.test(misWpn(v).name)?'':'s'} from both wings in bursts (tap FIRE for a 4 second burst, hold it for more; 10 seconds of firing and the guns overheat). You carry ${mslCount(v)} heat-seeking missiles: keep the nose on a target for 3 seconds to lock on, from up to a mile and a half away.`:` You fire your ${esc(misWpn(v).name)}${isArmed(v)?'':', the basic blaster every vehicle gets (weapon upgrades hit harder)'}.`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap the screen on the left or right (or flick the stick twice) for a barrel roll: it dodges enemy shots, bounces them back and smashes bad guys close by. AUTOPILOT can fly you back on course.':''} Pays about ${money(P?Math.round(35*P.tier.rew)*1000:type==='strike'?35000:type==='recon'?28000:22000)}. Costs 20 power for fuel.${done?' You already found this outpost, so no discovery bonus.':' First discovery bonus: $25,000.'}</div>
+    <div class="muted" style="font-size:12px">${v.cat==='air'?(mk==='moab'?'A low-level run up the canyons, under a giant rock arch':'A low-level run through the valleys and along the shore'):'Heading out toward '+esc(route[0])}.${v.cat==='air'?` Your ${esc(misWpn(v).name)} fire${/s$/.test(misWpn(v).name)?'':'s'} from both wings in bursts (tap FIRE for a 4 second burst, hold it for more; 10 seconds of firing and the guns overheat). ${misWpn(v).beam?'You carry':'You start with '+GUN_AMMO+' rounds and'} ${mslCount(v)} heat-seeking missiles. The radar locks on to targets ahead by itself, from up to two miles away: tap MISSILE once it's locked. Fly through the rings to reload and earn cash, and shoot open the crates: some hold a bonus.`:` You fire your ${esc(misWpn(v).name)}${isArmed(v)?'':', the basic blaster every vehicle gets (weapon upgrades hit harder)'}.`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap the screen on the left or right (or flick the stick twice) for a barrel roll: it dodges enemy shots, bounces them back and smashes bad guys close by. AUTOPILOT can fly you back on course.':''} ${v.cat==='air'?`Mission pay about ${money(Math.round(19*(1+.03*level())*(P?P.tier.rew:MTIERS[ti].rew))*1000)}, plus the cash for every target, $10,000 for each big target, $50,000 for getting every target and $100,000 more for total destruction (every crate too)`:`Pays about ${money(P?Math.round(35*P.tier.rew)*1000:type==='strike'?35000:type==='recon'?28000:22000)}`}. Costs 20 power for fuel.${done?' You already found this outpost, so no discovery bonus.':' First discovery bonus: $25,000.'}</div>
     ${(()=>{const np=nextPrize();return np?`<div class="li"><span class="veh">${vehArt(np.v.id)}</span><span class="grow"><b>Prize ladder: ${esc(np.v.name)}</b><span>Win ${np.left} more mission${np.left>1?'s':''} to earn it. Sell it for about ${money(Math.round(np.v.cost*.6))}, or keep it.</span></span></div>`:''})()}
     <div class="li"><span class="mini">${pilot?personHTML(pilot):''}</span><span class="grow"><b>${pilot?esc(pilot.name):'No pilot'}</b><span>${pilot?esc(titleOf(pilot)):'Put a crew member in a Hangar first.'}</span></span></div>
     <button class="btn primary" data-act="go" data-v="${v.id}" style="font-family:var(--font-display)" ${pilot&&S.res.power>=20?'':'disabled'}>${S.res.power<20?'NEED 20 POWER':'LAUNCH MISSION'}</button>
@@ -3959,21 +3968,38 @@ const misWpn=v=>{const w=vUp(v).wpn;return w?VWEAPONS[w]:v.cat==='air'?WING_GUNS
 // Hold FIRE for 10 seconds straight and they overheat, then they cool for 3 seconds before they fire again (short bursts
 // cool down in between, so they never overheat). Missiles: 4 to 8 per mission depending on the plane. Each one drops off
 // a pylon, lights up and chases the bad guy you're locked on to, or the closest one in front of it
-const GUN_HEAT_T=10,GUN_COOL_T=3,GUN_CROSS=300,MSL_N={cessna:4,l39:6,hover:6,f16:8,mig:8,f18:8,f22:8,rocket:8},MSL_TURN=3.4,MSL_LIFE=5,MSL_SPLASH=22;
+const GUN_HEAT_T=10,GUN_COOL_T=3,GUN_CROSS=300,MSL_N={cessna:4,l39:6,hover:6,f16:8,mig:8,f18:8,f22:8,rocket:8},MSL_TURN=4.6,MSL_LIFE=7,MSL_SPLASH=22;
 // November 17 playtest (J and Phoenix): the guns fire in bursts. A tap on FIRE rattles off a GUN_BURST second burst; holding
-// it fires burst after burst with a short pause between them. The rounds come at a steady clip you can count (about 9 to 11
-// a second from both wings for most guns, about 17 for the Vulcan), and most are plain gray metal: every third one is a glowing tracer
-const GUN_BURST=4,GUN_GAP=.55,GUN_TRACER=3,gunCadence=W=>clamp(W.rate*.9,.06,.11);
-// missile lock: keep the nose on something up to about a mile out (slow planes) or a mile and a half (fast jets) and the
-// targeting reticle appears on it, then builds to a full lock over MSL_LOCK_T seconds. Missiles fire with or without a lock:
-// a locked one chases that target hard, an unlocked one flies straight and only grabs what comes right in front of it.
-// lockTime is the hook for a later upgrade that shrinks the lock time. A missile knocks MSL_HARD of the armor off the enemy outpost
-const MILE=402,MSL_LOCK_T=3,MSL_FREE_CONE=.9,MSL_FREE_R=420,MSL_HARD=.4,lockTime=v=>MSL_LOCK_T,lockRange=cruise=>clamp(cruise*4.5,MILE,MILE*1.5);
+// it fires burst after burst with a short pause between them. Round 7 (J and Phoenix): the guns fire faster (about 14 rounds a
+// second from both wings for the Wing Guns, 20 for the .50 cal, 28 for the Vulcan), a plane starts with GUN_AMMO of GUN_AMMO
+// rounds (an AMMO ring fills it back up), and the rounds fly GUN_FAST times as fast. Most are plain gray metal: every third
+// one is a tracer, a short orange-red streak with a white-hot core (real tracers burn red), so the stream reads as separate
+// rounds instead of one long line of light
+const GUN_BURST=4,GUN_GAP=.55,GUN_TRACER=3,GUN_AMMO=500,GUN_FAST=1.6,gunCadence=W=>clamp(W.rate*.5,.035,.07);
+// missile lock (round 7, J and Phoenix: automatic, from further out, and you don't have to point straight at it): the radar
+// picks a target up to two miles out (slow planes) or two and a half (fast jets) anywhere within about 40 degrees of the
+// nose, the targeting reticle appears on it, and it builds to a full lock over MSL_LOCK_T seconds. It holds the lock while
+// the target stays within about 60 degrees. Missiles fire with or without a lock: a locked one homes in hard, an unlocked one
+// grabs the first thing that comes into its seeker's cone. lockTime is the hook for a later upgrade that shrinks the lock
+// time. A missile knocks MSL_HARD of the armor off the enemy outpost
+const MILE=402,MSL_LOCK_T=3,MSL_LOCK_CONE=.77,MSL_HOLD_CONE=.5,MSL_FREE_CONE=.8,MSL_FREE_R=900,MSL_HARD=.4,lockTime=v=>MSL_LOCK_T,lockRange=cruise=>clamp(cruise*7,MILE*2,MILE*2.5);
+// the radar scope (top right) reaches three miles (four for fast jets), and bad guys show up before they're in range
+const radarRange=cruise=>clamp(cruise*9,MILE*3,MILE*4);
 const mslCount=v=>v.cat==='air'?(MSL_N[v.id]||4):0;
 // points for everything you hit or fly through
 const PTS={box:20,drone:100,bot:150,jet:300,truck:250,mine:75,balloon:60,block:80,radar:500,camp:400,ring:50,gate:250,bull:250,token:25,ghost:1000,arch:500,outpost:1500,dodge:50,recon:200,bunker:300,dish:150,turret:200,wall:60,barricade:60,over:60,gap:100,tunnel:150};
-const KILLW={spin:['SPIN SMASH!','WHIRLWIND!','ROLL ATTACK!'],drone:['BOOM!','POW!','ZAP!','KABOOM!','BLAM!'],bot:['BONK!','ZAP!','CLANK!'],jet:['JET DOWN!','KABOOM!'],balloon:['POP!'],block:['CRUNCH!','SMASH!'],mine:['SPLOOSH!','KA-SPLASH!'],truck:['TRUCK STOPPED!'],pickup:['TECHNICAL DOWN!','TRUCK STOPPED!'],buggy:['BUGGY BUSTED!'],suv:['SUV STOPPED!'],recon:['RECON PLANE DOWN!','SPLASH ONE!'],
-  bunker:['BUNKER BUSTED!','KABOOM!'],dish:['DISH DOWN!','NO SIGNAL!'],turret:['TURRET DOWN!','SILENCED!'],wall:['WALL DOWN!','CRUMBLE!'],barricade:['BARRICADE BUSTED!'],missile:['DIRECT HIT!','KABOOM!','SPLASH ONE!','MISSILE HIT!']};
+// round 7 (J and Phoenix): no more comic words. The status readout just names what you knocked out and what it's worth
+const FOE_NAME={drone:'DRONE',balloon:'SUPPLY BALLOON',bot:'ROBOT',block:'ROAD BLOCK',mine:'MINE',truck:'TRUCK',pickup:'GUN TRUCK',buggy:'BUGGY',suv:'SUV',jet:'ENEMY JET',recon:'RECON PLANE',
+  bunker:'BUNKER',dish:'RADAR DISH',turret:'TURRET',wall:'BARRIER',barricade:'BARRICADE',fuel:'FUEL TANK',heli:'HELICOPTER',sam:'MISSILE LAUNCHER',watch:'WATCHTOWER',crate:'CRATE'};
+// on a plane run (round 7, J and Phoenix) everything is worth CASH: the FLIGHT BONUS, paid on top of the mission pay. Every
+// target has a value (big targets more), and so do the boxes, checkpoints, bullseyes, obstacles, the arch and a ghost run.
+// Kills that come within STREAK_T seconds of each other build a STREAK: each kill in a row pays STREAK_K (10 percent) more
+// of its value than the one before, up to double (STREAK_MAX); getting hit ends it. At the end: MAJOR_CASH for every big target, ALL_CASH for getting every target,
+// and TOTAL_CASH more for total destruction (every target and every crate). Cars and boats still score points
+const VAL={drone:500,balloon:400,crate:250,wall:400,barricade:400,turret:1500,dish:1000,pickup:1200,buggy:1000,truck:1500,suv:2000,recon:3000,bunker:3000,jet:4000,fuel:1500,heli:3000,sam:3500,watch:600,outpost:10000,
+  box:50,line:500,gate:500,bull:1000,over:300,gap:500,tunnel:750,dodge:250,ghost:5000,arch:2500,star:2500,camp:2000};
+const STREAK_T=4,STREAK_K=.1,STREAK_MAX=1,MAJOR_CASH=10000,ALL_CASH=50000,TOTAL_CASH=100000;
+const obsKey=o=>o.kind==='wall'?'over':o.kind==='tunnel'?'tunnel':o.kind==='gate'||o.kind==='bridge'?'gap':'dodge',foeVal=e=>e.kind==='drone'?(e.tough?750:VAL.drone):(VAL[e.model]||VAL[e.kind]||500),WRECKS=new Set(['truck','bunker','dish','turret','fuel','sam','watch']);
 function polyLen(p){let L=0;for(let i=1;i<p.length;i++) L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return L}
 function chaikin(p,it){for(let k=0;k<it;k++){if(p.length<3) return p;const q=[p[0]];for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1];q.push({x:a.x*.75+b.x*.25,z:a.z*.75+b.z*.25},{x:a.x*.25+b.x*.75,z:a.z*.25+b.z*.75})}q.push(p[p.length-1]);p=q}return p}
 function resample(p,step){const out=[{x:p[0].x,z:p[0].z,s:0}];let since=0,s=0;
@@ -4128,7 +4154,7 @@ function sfxInit(){try{const C=window.AudioContext||window.webkitAudioContext;if
   const b=SFX.ctx.createBuffer(1,SFX.ctx.sampleRate,SFX.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;SFX.noise=b}
   if(SFX.ctx.state==='suspended') SFX.ctx.resume()}catch(e){}}
 function sfx(kind){const c=SFX.ctx;if(!c||S.sound===false||c.state!=='running') return;const t=c.currentTime;
-  if(t-(SFX.last[kind]||-1)<(kind==='pew'||kind==='gun'?.07:kind==='ring'||kind==='token'?.05:.03)) return;SFX.last[kind]=t;
+  if(t-(SFX.last[kind]||-1)<(kind==='pew'?.07:kind==='gun'?.045:kind==='ring'||kind==='token'?.05:.03)) return;SFX.last[kind]=t;
   const tone=(type,f0,f1,dur,vol,at)=>{const o=c.createOscillator(),gn=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+(at||0));o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+(at||0)+dur);
     gn.gain.setValueAtTime(vol,t+(at||0));gn.gain.exponentialRampToValueAtTime(.001,t+(at||0)+dur);o.connect(gn);gn.connect(SFX.out);o.start(t+(at||0));o.stop(t+(at||0)+dur+.02)};
   const hiss=(f0,f1,dur,vol,q,type)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),gn=c.createGain();s.buffer=SFX.noise;fl.type=type||'lowpass';fl.Q.value=q||1;
@@ -4162,48 +4188,95 @@ function sfx(kind){const c=SFX.ctx;if(!c||S.sound===false||c.state!=='running') 
   else if(kind==='lose'){[392,330,262].forEach((f,i)=>tone('triangle',f,f*.97,.3,.2,i*.22))}
 }
 
-// ---------- celebrations: blasts, comic words, points and combos ----------
+// ---------- blasts, smoke, points and the flight bonus ----------
 function fxBlast(pos,size,col){fxBall(pos,size,{col})}
-// a blast, built from parts: a solid fireball (orange outside, yellow inside) that reads against bright sky and water, a white
-// flash, a shockwave ring, flying bits, sparks and smoke. o: col and core (the fireball's colors; fire:false for none), flash,
-// ring, ringCol and ringR, bits and bitCol, sparks and sparkCol, smoke, snd (a sound, or false) and shake
-function fxBall(pos,size,o){if(!M) return;o=o||{};const T=window.THREE,sz=(size||1)*Math.max(1,pos.distanceTo(M.camera.position)/160);
-  const add=(geo,c,s0,s1,dur,op,face,glow)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:glow?T.AdditiveBlending:T.NormalBlending,depthWrite:false,side:T.DoubleSide}));
-    m.position.copy(pos);if(face) m.lookAt(M.camera.position);m.scale.setScalar(s0);M.scene.add(m);M.fx.push({m,t:0,dur,s0,s1,op})};
-  if(o.fire!==false){add(M.fxSph,o.col||0xff7a1a,3*sz,12*sz,.7,.95);add(M.fxSph,o.core||0xffd23a,2*sz,8*sz,.5,.95)}
-  if(o.flash!==false) add(M.fxSph,0xffffff,1.5*sz,4*sz,.12,.9,false,true);
-  if(o.ring!==false) add(M.fxRing,o.ringCol||0xfff1b0,2*sz,(o.ringR||18)*sz,.4,.7,true,true);
-  chunks(pos,o.bitCol||0x9a6a3a,o.bits==null?10:o.bits,14,1.3,1);
-  if(o.sparks!==0) spark(pos,o.sparkCol||0xffd27a,o.sparks||8);
-  if(o.smoke!==false){puff(pos,0x3a3a3a,3*sz,1.1,4);puff(pos,0x555555,2.2*sz,.9,6)}
-  const d=pos.distanceTo(M.camera.position);M.shake=Math.max(M.shake||0,clamp((o.shake||1.2)*(size||1)-d/400,0,1.2));if(o.snd!==false) sfx(o.snd||((size||1)>1.6?'big':'boom'))}
+// round 7 (J and Phoenix: each enemy just explodes realistically): soft sprite textures, drawn once: a cloudy smoke puff, a
+// lumpy fire lobe and a bright flare. All white, tinted per particle
+let FXTEX=null;
+function fxTex(T){if(FXTEX) return FXTEX;const R=seeded(77),mk=draw=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');draw(g);return new T.CanvasTexture(cv)};
+  const blob=(g,n,r0,r1,spread,a0,a1,mid)=>{for(let i=0;i<n;i++){const a=R()*Math.PI*2,d=R()*spread,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,r=r0+R()*(r1-r0),al=a0+R()*(a1-a0),gr=g.createRadialGradient(x,y,0,x,y,r);
+      gr.addColorStop(0,`rgba(255,255,255,${al})`);gr.addColorStop(mid,`rgba(255,255,255,${(al*.6).toFixed(3)})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}};
+  const mask=g=>{g.globalCompositeOperation='destination-in';const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.55,'rgba(0,0,0,.85)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);g.globalCompositeOperation='source-over'};
+  const glow=(g,stops)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,a])=>gr.addColorStop(o,`rgba(255,255,255,${a})`));g.fillStyle=gr;g.fillRect(0,0,128,128)};
+  const shade=(g,gr)=>{g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,128,128);g.globalCompositeOperation='source-over'};
+  FXTEX={smoke:mk(g=>{blob(g,16,18,34,30,.22,.42,.5);mask(g);const gr=g.createLinearGradient(20,20,108,108);gr.addColorStop(0,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(0,0,0,.3)');shade(g,gr)}),
+    fire:mk(g=>{blob(g,12,16,30,24,.35,.6,.35);glow(g,[[0,.85],[.35,.4],[.7,0]]);mask(g);const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.45,'rgba(110,70,50,.3)');gr.addColorStop(1,'rgba(40,24,18,.85)');shade(g,gr)}),
+    flare:mk(g=>glow(g,[[0,1],[.12,.9],[.35,.3],[1,0]]))};
+  return FXTEX}
+// one particle: a soft sprite that grows, drifts, changes color and fades. o: s0 and s1 (sizes), dur, d (a delay before it
+// shows), op, cm and c1 (the colors it turns: cm by a third of the way, c1 by the end), vel and drag, vy (rise), rs (spin),
+// add (it glows), fi and fo (how fast it fades in and out) and near:false (keep it even right in front of the camera)
+function fxSp(tex,col,pos,o){if(!M||M.sp.length>440) return null;const T=window.THREE,m=new T.Sprite(new T.SpriteMaterial({map:tex,color:col,transparent:true,opacity:0,depthWrite:false,blending:o.add?T.AdditiveBlending:T.NormalBlending}));
+  m.position.copy(pos);m.material.rotation=Math.random()*6.283;m.scale.set(o.s0,o.s0,1);m.visible=!o.d;M.scene.add(m);
+  const p={m,t:0,d:o.d||0,dur:o.dur,s0:o.s0,s1:o.s1,op:o.op==null?1:o.op,c0:o.c1!=null?new T.Color(col):null,cm:o.cm!=null?new T.Color(o.cm):null,c1:o.c1!=null?new T.Color(o.c1):null,
+    vel:o.vel||null,drag:o.drag||0,vy:o.vy||0,rs:o.rs==null?rnd(-.6,.6):o.rs,near:o.near!==false,fi:o.fi==null?.08:o.fi,fo:o.fo||2};M.sp.push(p);return p}
+function spStep(dt){const cam=M.camera.position;
+  for(const p of M.sp){p.t+=dt;if(p.t<p.d) continue;const m=p.m,u=Math.min(1,(p.t-p.d)/p.dur);m.visible=true;
+    const s=p.s0+(p.s1-p.s0)*(1-(1-u)*(1-u)*(1-u));m.scale.set(s,s,1);
+    if(p.vel){m.position.addScaledVector(p.vel,dt);if(p.drag) p.vel.multiplyScalar(Math.max(0,1-p.drag*dt))}m.position.y+=p.vy*dt;
+    if(p.c1){if(p.cm) m.material.color.copy(u<.2?p.c0:p.cm).lerp(u<.2?p.cm:p.c1,u<.2?u/.2:Math.min(1,(u-.2)/.5));else m.material.color.copy(p.c0).lerp(p.c1,u)}
+    let op=p.op*(u<p.fi?u/p.fi:1)*(1-Math.pow(u,p.fo));if(p.near) op*=clamp((m.position.distanceTo(cam)-s*.35-2)/18,0,1);m.material.opacity=op;m.visible=op>.004;m.material.rotation+=p.rs*dt;
+    if(u>=1){M.scene.remove(m);m.material.dispose();p.dead=true}}
+  M.sp=M.sp.filter(p=>!p.dead)}
+// a blast, built like a real one: a white flash, a fireball of flame lobes that boil outward and cool from white-hot to orange
+// to dull red, black smoke that rises and spreads after it, flying debris and hot sparks. o: fire (false for none), flash,
+// smoke (false, or its color), dust (a dust cloud's color, for things on the ground), rise (how fast the fire climbs: a fuel
+// tank's fireball mushrooms up), bits and bitCol, sparks and sparkCol, snd (a sound, or false) and shake
+function fxBall(pos,size,o){if(!M) return;o=o||{};const T=window.THREE,X=fxTex(T),d=pos.distanceTo(M.camera.position),k=size||1,sz=k*Math.max(1,d/220),dir=()=>new T.Vector3(rnd(-1,1),rnd(-.35,1),rnd(-1,1)).normalize();
+  if(o.flash!==false) fxSp(X.flare,0xffe2b0,pos,{s0:4*sz,s1:10*sz,dur:.12,add:true,fi:0,near:false});
+  if(o.fire!==false){const n=Math.round(clamp(5+k*4,5,14)),rise=o.rise||0;
+    for(let i=0;i<n;i++){const u=dir();fxSp(X.fire,0xfff1c8,pos.clone().addScaledVector(u,rnd(.4,2)*sz),{s0:rnd(2.5,4)*sz,s1:rnd(7,11)*sz,dur:rnd(.55,.95)*(1+k*.12),cm:0xff7a22,c1:0x4a1c0c,vel:u.multiplyScalar(rnd(4,10)*k),drag:2.2,vy:rise*rnd(.7,1.2)+1.5,fo:1.2,fi:.04})}
+    for(let i=0;i<3;i++) fxSp(X.fire,0xffb347,pos.clone().addScaledVector(dir(),rnd(0,1.2)*sz),{s0:2*sz,s1:rnd(4.5,6)*sz,dur:rnd(.3,.45),add:true,op:.8,fi:0,fo:1.5,near:false})}
+  if(o.smoke!==false){const sc=typeof o.smoke==='number'?o.smoke:0x2e2a27,n=Math.round(clamp(3+k*3,3,10));
+    for(let i=0;i<n;i++){const u=dir();fxSp(X.smoke,sc,pos.clone().addScaledVector(u,rnd(1,3)*sz),{d:rnd(.12,.35),s0:rnd(3,5)*sz,s1:rnd(10,15)*sz,dur:rnd(1.8,3)*(1+k*.2),op:rnd(.45,.65),vel:u.multiplyScalar(rnd(2,5)*k),drag:1,vy:rnd(3,6)+(o.rise||0)*.5,fi:.15})}}
+  if(o.dust!=null) for(let i=0;i<6;i++){const a=i/6*Math.PI*2+rnd(-.3,.3),u=new T.Vector3(Math.cos(a),0,Math.sin(a));fxSp(X.smoke,o.dust,pos.clone().addScaledVector(u,2*sz).add(new T.Vector3(0,-.5,0)),{s0:3*sz,s1:rnd(8,11)*sz,dur:rnd(1.4,2.2),op:.6,vel:u.multiplyScalar(rnd(8,14)*k),drag:1.8,vy:1,fi:.1})}
+  chunks(pos,o.bitCol||0x3a3632,o.bits==null?8:o.bits,14,1.3,1);
+  if(o.sparks!==0) spark(pos,o.sparkCol||0xffc890,o.sparks||10);
+  M.shake=Math.max(M.shake||0,clamp((o.shake||1.2)*k-d/400,0,1.2));if(o.snd!==false) sfx(o.snd||(k>1.6?'big':'boom'))}
 // flying bits with gravity (debris, tires, rotor parts, concrete, confetti), colored per blast
 function chunks(pos,col,n,spd,life,sc){if(!n) return;const T=window.THREE;M.chunkMat=M.chunkMat||{};const mt=M.chunkMat[col]||(M.chunkMat[col]=toonMat(T,col));
   for(let i=0;i<n;i++){const b=new T.Mesh(M.bitGeo,mt);b.position.copy(pos);b.scale.setScalar(sc*rnd(.6,1.2));M.scene.add(b);M.bits.push({m:b,v:new T.Vector3(rnd(-spd,spd),rnd(spd*.55,spd*1.6),rnd(-spd,spd)),life:life*rnd(.8,1.2)})}}
-// round 6 (J and Phoenix): every kind of bad guy goes out its own way
-function foeBoom(e){const T=window.THREE,p=e.p.clone(),k=e.kind,V=(x,y,z)=>p.clone().add(new T.Vector3(x,y,z));
-  if(k==='drone'){fxBall(p,.7,{col:0xff9a3a,core:0xfff1b0,ring:false,bits:6,bitCol:0x1b1f24,sparks:14,sparkCol:0x9fe8ff,snd:'zap'});spark(p,0xffffff,6)}
-  else if(k==='jet') fxBall(p,2,{col:0xff6a10,bits:12,bitCol:0x6a2a2a,snd:'big'});
-  else if(k==='recon'){fxBall(p,1.2,{col:0xff8a2a,ring:false,bits:10,bitCol:0x7a6a48,snd:'boom'});puff(p,0xe8ecef,3,1.6,2)}
-  else if(k==='truck'){fxBall(p,e.model==='buggy'?1.3:1.9,{col:0xff5a10,core:0xffc23a,ringCol:0xffd9a0,bits:12,bitCol:0x222222,snd:'big'});puff(p,0xff8a2a,4,.8,10);puff(p,0x222222,4.5,2,7)}
-  else if(k==='bot') fxBall(p,.8,{ring:false,bits:8,bitCol:0x6e7884,sparks:12,snd:'crack'});
-  else if(k==='balloon'){fxBall(p,.5,{fire:false,ring:false,bits:0,sparks:0,smoke:false,snd:'pop'});for(const c of [0xff4d5e,0xffe27a,0x7ff0f3,0xff6fae,0x9ff2b8]) chunks(p,c,5,9,2.2,.3)}
-  else if(k==='mine'){fxBall(p,.6,{fire:false,ring:false,bits:0,sparks:0,smoke:false,snd:'splash'});for(let i=0;i<6;i++) puff(V(rnd(-2,2),i*1.5,rnd(-2,2)),0xf2fbff,rnd(2.5,4),1.2,18);chunks(p,0xcff4ff,14,10,1.2,.35)}
-  else if(k==='block'||k==='wall'||k==='barricade'){fxBall(p,.6,{fire:false,ring:false,flash:false,bits:0,sparks:k==='barricade'?8:0,smoke:false,snd:'crunch'});
-    for(let i=0;i<5;i++) puff(V(rnd(-6,6),rnd(0,2),rnd(-6,6)),k==='block'?0xc9b28a:0xb8b2a6,rnd(3,5),1.3,2);chunks(p,k==='block'?0x9a6a3a:k==='wall'?0x9a9890:0x4a525c,14,13,1.4,.8)}
-  else if(k==='dish') fxBall(p,.8,{col:0xffa24a,ring:false,bits:8,bitCol:0xc9d1d9,sparks:16,sparkCol:0x9fe8ff,snd:'crack'});
-  else if(k==='bunker'){fxBall(p,1.6,{col:0xff7a1a,ringCol:0xd8c8a8,ringR:24,bits:16,bitCol:0x8f8d86,snd:'big',shake:1.4});for(let i=0;i<4;i++) puff(V(rnd(-7,7),0,rnd(-7,7)),0x9a9488,rnd(4,6),1.6,3)}
-  else if(k==='turret'){fxBall(p,1.1,{bits:8,bitCol:0x2b3036,sparks:10,snd:'boom'});chunks(p,0x4a525c,1,16,1.8,2.2)}
+// round 6 (J and Phoenix): every kind of bad guy goes out its own way. Round 7: and like the real thing
+function foeBoom(e){const T=window.THREE,p=e.p.clone(),k=e.kind,X=fxTex(T),V=(x,y,z)=>p.clone().add(new T.Vector3(x,y,z)),later=(s,f)=>setTimeout(()=>{if(M&&!M.done) f()},s*1000);
+  if(k==='drone') fxBall(p,.8,{bits:6,bitCol:0x1b1f24,sparks:12,smoke:0x26282b});
+  else if(k==='jet') fxBall(p,2.2,{bits:12,bitCol:0x5a4a4a,sparks:16,snd:'big'});
+  else if(k==='recon') fxBall(p,1.4,{bits:10,bitCol:0x7a6a48});
+  // the helicopter: a fireball, and its rotor blades fly off as it drops
+  else if(k==='heli'){fxBall(p,1.6,{bits:6,bitCol:0x3a4048,snd:'big'});chunks(p,0x1b1f24,4,22,2,.5)}
+  // a truck burns, then its fuel goes up a moment later
+  else if(k==='truck'){fxBall(p,e.model==='buggy'?1.2:1.8,{bits:12,bitCol:0x222222,snd:'big',dust:0x8a7a62});later(.26,()=>fxBall(V(rnd(-2,2),1.5,rnd(-2,2)),.9,{flash:false,bits:4,bitCol:0x222222,shake:.6}))}
+  // a fuel tank: a huge fireball that mushrooms up into a column of black smoke
+  else if(k==='fuel'){fxBall(p,2.6,{rise:14,bits:10,bitCol:0x9aa0a8,snd:'big',shake:1.6,dust:0x8a7a62});later(.22,()=>fxBall(V(0,6,0),1.8,{flash:false,rise:18,bits:0}));
+    for(let i=0;i<5;i++) fxSp(X.smoke,0x24211f,V(rnd(-3,3),8+i*5,rnd(-3,3)),{d:.3+i*.12,s0:8,s1:20,dur:4,op:.6,vy:9-i*.6,fi:.2})}
+  // the missile launcher: a fireball, then its missiles cook off one after another
+  else if(k==='sam'){fxBall(p,1.5,{bits:10,bitCol:0x4a5a3a,snd:'big'});[.25,.5,.8].forEach(t=>later(t,()=>{const q=V(rnd(-4,4),rnd(1,4),rnd(-4,4));fxBall(q,.6,{smoke:false,bits:2,bitCol:0x4a5a3a,snd:'crack',shake:.3});spark(q,0xffd8a0,10)}))}
+  // the watchtower: a small fire, splinters and dust
+  else if(k==='watch'){fxBall(p,.9,{bits:0,dust:0x9a8a6a,smoke:0x3a3430});chunks(p,0x7a5a3a,14,12,1.6,.6)}
+  // a supply crate: no fire, just splinters and dust
+  else if(k==='crate'){fxBall(p,.5,{fire:false,flash:false,smoke:false,bits:0,sparks:0,dust:0xb09a76,snd:'crunch',shake:.3});chunks(p,0x8a6a42,12,10,1.4,.5)}
+  else if(k==='bot') fxBall(p,.8,{bits:8,bitCol:0x6e7884,sparks:12,snd:'crack'});
+  else if(k==='balloon'){fxBall(p,.5,{fire:false,flash:false,bits:0,sparks:0,smoke:false,snd:'pop'});for(const c of [0xff4d5e,0xffe27a,0x7ff0f3,0xff6fae,0x9ff2b8]) chunks(p,c,5,9,2.2,.3)}
+  else if(k==='mine'){fxBall(p,.6,{fire:false,flash:false,bits:0,sparks:0,smoke:false,snd:'splash'});for(let i=0;i<6;i++) puff(V(rnd(-2,2),i*1.5,rnd(-2,2)),0xf2fbff,rnd(2.5,4),1.2,18);chunks(p,0xcff4ff,14,10,1.2,.35)}
+  else if(k==='block'||k==='wall'||k==='barricade'){fxBall(p,.6,{fire:false,flash:false,bits:0,sparks:k==='barricade'?8:0,smoke:false,dust:k==='block'?0xc9b28a:0xb8b2a6,snd:'crunch'});
+    chunks(p,k==='block'?0x9a6a3a:k==='wall'?0x9a9890:0x4a525c,14,13,1.4,.8)}
+  else if(k==='dish') fxBall(p,.8,{bits:8,bitCol:0xc9d1d9,sparks:16,sparkCol:0x9fe8ff,snd:'crack'});
+  else if(k==='bunker') fxBall(p,1.6,{bits:16,bitCol:0x8f8d86,snd:'big',shake:1.4,dust:0x9a9488});
+  else if(k==='turret'){fxBall(p,1.1,{bits:8,bitCol:0x2b3036,sparks:10});chunks(p,0x4a525c,1,16,1.8,2.2)}
   else fxBall(p,1.2,{})}
-// what's left standing: a flattened bunker, a toppled dish, a turret with its gun blown off, a tipped-over truck
-function wreckLook(e){const g=e.g,u=g.userData;
+// what's left standing: a flattened bunker, a toppled dish, a turret with its gun blown off, a tipped-over truck, a burnt-out
+// fuel tank, a burnt launcher and a toppled watchtower
+function wreckLook(e){const g=e.g,u=g.userData,burn=()=>g.traverse(o=>{if(o.isMesh) o.material=M.kit.burnt});
   if(e.kind==='bunker') g.scale.y*=.45;
   else if(e.kind==='dish'&&u.dish){u.dish.rotation.x+=1.1;u.dish.position.y-=2.5}
   else if(e.kind==='turret'&&u.head) u.head.visible=false;
-  else if(e.kind==='truck'){g.rotation.z=(Math.random()<.5?-1:1)*.2;if(u.head) u.head.visible=false}}
-function fxStep(dt){for(const f of M.fx){f.t+=dt;const u=Math.min(1,f.t/f.dur);f.m.scale.setScalar(f.s0+(f.s1-f.s0)*(1-(1-u)*(1-u)));f.m.material.opacity=f.op*(1-u);if(u>=1){M.scene.remove(f.m);f.m.material.dispose()}}
+  else if(e.kind==='truck'){g.rotation.z=(Math.random()<.5?-1:1)*.2;if(u.head) u.head.visible=false}
+  else if(e.kind==='fuel'){g.scale.y*=.4;burn()}
+  else if(e.kind==='sam'){if(u.head) u.head.visible=false;burn()}
+  else if(e.kind==='watch') g.rotation.z=(Math.random()<.5?-1:1)*1.25}
+function fxStep(dt){spStep(dt);for(const f of M.fx){f.t+=dt;const u=Math.min(1,f.t/f.dur);f.m.scale.setScalar(f.s0+(f.s1-f.s0)*(1-(1-u)*(1-u)));f.m.material.opacity=f.op*(1-u);if(u>=1){M.scene.remove(f.m);f.m.material.dispose()}}
   M.fx=M.fx.filter(f=>f.t<f.dur)}
 // the STATUS READOUT (round 6, J and Phoenix: the big comic pop-ups were distracting mid-flight): combos, kills, checkpoints and
+// the STATUS READOUT (round 6, J and Phoenix: the big comic pop-ups were distracting mid-flight): kills, streaks, checkpoints and
 // bonuses scroll by in small lines on the far left, newest on top, and fade after a few seconds. Only GO! and the end of the
 // mission still get a big banner in the middle
 function feed(word,sub,kind){if(!M) return;const L=$('#m-feed');if(!L) return;while(L.children.length>=4) L.lastChild.remove();
@@ -4212,20 +4285,31 @@ function feed(word,sub,kind){if(!M) return;const L=$('#m-feed');if(!L) return;wh
 function popAt(pos,word,sub,big){feed(word,sub,big?'good':'')}
 function banner(word,sub,kind){if(!M) return;const L=$('#m-fxl');if(!L) return;L.querySelectorAll('.m-banner').forEach(b=>b.remove());
   const d=document.createElement('div');d.className='m-banner'+(kind?' '+kind:'');d.innerHTML=`<span class="burst"></span><b>${esc(word)}</b>${sub?`<i>${esc(sub)}</i>`:''}`;L.appendChild(d);setTimeout(()=>d.remove(),1700)}
-// points: kills chain into combos (x2, x3, up to x4) when they come within three seconds of each other
-function score(pts,pos,word,big){M.combo=M.t-(M.lastKill||-9)<3?Math.min(4,(M.combo||1)+1):1;M.lastKill=M.t;const got=Math.round(pts*M.combo);M.score+=got;
+// points (cars and boats): kills chain into combos (x2, x3, up to x4) when they come within three seconds of each other.
+// On a plane run (round 7) a kill pays cash instead (its value, or half if you rammed it), and kills in a row build a STREAK
+function score(pts,pos,word,big,cash){
+  if(cash!=null){const run=M.t-(M.lastKill||-9)<STREAK_T?(M.streak||0)+1:1,add=run>1?Math.round(cash*Math.min(STREAK_MAX,STREAK_K*(run-1))/10)*10:0;M.streak=run;M.lastKill=M.t;M.bestStreak=Math.max(M.bestStreak||0,run);
+    M.score+=cash+add;M.streakCash=(M.streakCash||0)+add;feed(word,'+'+money(cash),big?'good':'');if(add) feed('STREAK '+run,'+'+money(add),'combo');scoreUI();return}
+  M.combo=M.t-(M.lastKill||-9)<3?Math.min(4,(M.combo||1)+1):1;M.lastKill=M.t;const got=Math.round(pts*M.combo);M.score+=got;
   feed(word,'+'+got+(M.combo>1?' (x'+M.combo+')':''),big?'good':'');if(M.combo>=2&&M.combo!==M.comboShown){M.comboShown=M.combo;feed('COMBO x'+M.combo,'','combo')}else if(M.combo<2) M.comboShown=0;
-  const e=$('#m-score');if(e) e.textContent=M.score.toLocaleString()}
-function gain(pts,pos,sub){M.score+=pts;if(sub) feed(sub,'','good');const e=$('#m-score');if(e) e.textContent=M.score.toLocaleString()}
-function hurt(n,why){const P=M.P;P.hull-=n*M.armMul;M.combo=1;M.shake=Math.max(M.shake||0,.9);sfx('hurt');const h=$('#m-hurt');if(h){h.style.transition='none';h.style.opacity=.6;requestAnimationFrame(()=>{h.style.transition='opacity .45s';h.style.opacity=0})}if(why) warn(why,.9)}
+  scoreUI()}
+function gain(pts,pos,sub){M.score+=pts;if(sub) feed(sub,'','good');scoreUI()}
+// a bonus for flying well (a checkpoint, a bullseye, a dodge, a gap, the arch, a star): points for cars and boats, cash on a plane run
+function flyBonus(key,pts,label,sub){const air=M.v.cat==='air',v=air&&VAL[key]!=null?VAL[key]:pts;M.score+=v;if(label) feed(label,(sub?sub+' ':'')+'+'+(air?money(v):v),'good');scoreUI();return v}
+function scoreUI(){const e=$('#m-score');if(e) e.textContent=(M.v.cat==='air'?'$':'')+M.score.toLocaleString()}
+function hurt(n,why){const P=M.P;P.hull-=n*M.armMul;M.combo=1;M.streak=0;M.shake=Math.max(M.shake||0,.9);sfx('hurt');const h=$('#m-hurt');if(h){h.style.transition='none';h.style.opacity=.6;requestAnimationFrame(()=>{h.style.transition='opacity .45s';h.style.opacity=0})}if(why) warn(why,.9)}
 
 // ---------- bad guys: drones, road bots, raider trucks, mines, balloons, road blocks and enemy jets ----------
 function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,sc=M.course.pts;
   const CR={drone:5,balloon:9,bot:2.5,block:4.5,mine:2.5,truck:3.5,jet:6,recon:6,bunker:6,dish:5,turret:3,wall:3,barricade:3};
-  const at=s=>coursePoint(sc,s),add=(kind,g,o)=>{M.scene.add(g);const e=Object.assign({kind,g,p:g.position.clone(),r:9,cr:CR[kind]||4,hp:1,state:'live',t:0,ph:Math.random()*6},o||{});M.foes.push(e);return e};
+  const at=s=>coursePoint(sc,s),add=(kind,g,o)=>{M.scene.add(g);const e=Object.assign({kind,g,p:g.position.clone(),r:9,cr:CR[kind]||4,hp:1,state:'live',t:0,ph:Math.random()*6},o||{});M.foes.push(e);
+    if(kind==='crate') M.crateN++;else{M.tgtN++;M.tgtVal+=foeVal(e);if(MAJOR.has(kind)) M.majorN++}return e};
+  // round 7: a stack of wooden supply crates on the ground (up to three in a row and one on top). Shoot them open: now and then one holds a bonus
+  const crateStack=(s,lat,n)=>{const q=at(s);[[-4.6,0],[0,0],[4.6,0],[0,1]].slice(0,n).forEach(([a,up])=>{const x=q.x+q.nx*lat+q.dx*a,z=q.z+q.nz*lat+q.dz*a;if(M.waterAt(x,z)) return;
+    const g=K.crate();g.position.set(x,M.heightAt(x,z)-.1+up*4.15,z);g.rotation.y=Math.atan2(q.dx,q.dz)+rnd(-.2,.2);add('crate',g,{r:4.5,cr:3,off:2,hp:1})})};
   if(en.kind==='drones'){for(let k=0;k<en.n;k++){const s=en.s+k*rnd(10,40),p=at(s),lat=(k-(en.n-1)/2)*rnd(20,30)+rnd(-6,6),x=p.x+p.nx*lat,z=p.z+p.nz*lat;
       const tough=tier.hp>1&&k%2===1,g=K.drone(tough),gy=M.heightAt(x,z),y1=en.low?p.y+rnd(5,9):p.y+rnd(-10,12),y0=en.low?y1:Math.min(y1,gy+6);
-      g.position.set(x,y0,z);add('drone',g,{hp:tough?2:1,y0,y1,rise:y0<y1-8?1.4:0,cd:tier.orb?rnd(1,2.5):null,sc:1.25})}}
+      g.position.set(x,y0,z);add('drone',g,{hp:tough?2:1,tough,y0,y1,rise:y0<y1-8?1.4:0,cd:tier.orb?rnd(1,2.5):null,sc:1.25})}}
   else if(en.kind==='balloons'){[0,Math.random()<.5?-1:1].forEach((sd,k)=>{const p=at(en.s+k*rnd(40,90)),lat=sd*rnd(26,38),x=p.x+p.nx*lat,z=p.z+p.nz*lat,tg=makeTarget(T,'balloon');tg.g.position.set(x,p.y+(k?rnd(-4,8):0)-40,z);
       add('balloon',tg.g,{r:9,off:40})})}
   else if(en.kind==='bots'){for(let k=0;k<en.n;k++){const p=at(en.s+k*rnd(14,30)),sd=k%2?1:-1,lat=sd*(ROAD_HALF+rnd(6,12)),x=p.x+p.nx*lat,z=p.z+p.nz*lat,g=K.bot();
@@ -4263,27 +4347,45 @@ function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,
     if(fl>=2) put('turret',K.turret(),-18,L0+10,{r:5,off:2.4,hp:2,cd:tier.orb?rnd(1.2,2.4):null});
     if(fl>=2&&tier.group>2) put('turret',K.turret(),20,L0+6,{r:5,off:2.4,hp:2,cd:tier.orb?rnd(1.2,2.4):null});
     put('wall',K.wall(),4,L0-12,{r:9,off:1,hp:2});
-    put('barricade',K.barricade(),-34,L0-4,{r:7,off:1,hp:2})}
+    put('barricade',K.barricade(),-34,L0-4,{r:7,off:1,hp:2});
+    crateStack(en.s+16,(L0+16)*sd,2+(Math.random()<.5?1:0))}
+  // round 7 (J and Phoenix: a few more targets): a gang fuel depot beside the flight line, on dry ground: two fuel tanks (they go
+  // up in a huge fireball), a wooden watchtower and a stack of supply crates. From the middle of the first city an attack
+  // helicopter hovers over it, and further on a missile launcher truck guards it. On PILOT and ACE those two shoot orbs
+  else if(en.kind==='depot'){let sd=0,L0=46;for(const s1 of (Math.random()<.5?[1,-1]:[-1,1])) for(const L of [46,58,36]){if(sd) break;
+      if([[0,L],[16,L+8],[-18,L-6],[28,L-2],[-6,L-16]].every(([ds,l])=>{const q=at(en.s+ds);return !M.waterAt(q.x+q.nx*l*s1,q.z+q.nz*l*s1)})){sd=s1;L0=L}}
+    if(!sd) return;const d=tier.d==null?(tier.orb?1:.3):tier.d;
+    const put=(kind,g,ds,l,o)=>{const q=at(en.s+ds),x=q.x+q.nx*l*sd,z=q.z+q.nz*l*sd;g.position.set(x,M.heightAt(x,z)-.2,z);g.rotation.y=Math.atan2(q.dx,q.dz)+(sd>0?0:Math.PI);return add(kind,g,Object.assign({s:en.s+ds,lat:l*sd},o))};
+    put('fuel',K.fuel(),0,L0,{r:7,cr:5,off:4,hp:3});put('fuel',K.fuel(),16,L0+8,{r:7,cr:5,off:4,hp:3});
+    put('watch',K.watch(),-18,L0-6,{r:6,cr:4,off:11,hp:2});
+    crateStack(en.s-6,(L0-16)*sd,3+(Math.random()<.4?1:0));
+    if(d>=.5){const hl=put('heli',K.heli(),8,L0+18,{r:8,cr:6,off:0,hp:tier.hp>1?4:3,cd:tier.orb?rnd(1.6,3):null});hl.y0=hl.g.position.y+rnd(18,26);hl.g.position.y=hl.y0;hl.p.copy(hl.g.position)}
+    if(d>=1) put('sam',K.sam(),28,L0-2,{r:6,cr:5,off:2.5,hp:3,cd:tier.orb?rnd(2,3.2):null})}
+  // and a few crates stacked somewhere along each hop
+  else if(en.kind==='crates'){const sd=Math.random()<.5?-1:1;for(const L of [26,36,18]){const q=at(en.s);if(!M.waterAt(q.x+q.nx*L*sd,q.z+q.nz*L*sd)){crateStack(en.s,L*sd,2+Math.floor(Math.random()*3));break}}}
 }
 function foeShoot(from,dmg,speed){if(M.orbs.length>24) return;const T=window.THREE,P=M.P,m=new T.Mesh(M.orbGeo,M.orbMat);m.position.copy(from);M.scene.add(m);
   const to=new T.Vector3(P.x,P.y,P.z).sub(from).normalize().multiplyScalar(speed||32);M.orbs.push({m,v:to,life:6,dmg});sfx('orb')}
-function foeHit(e,n,how){if(e.state!=='live') return;e.hp-=n;spark(e.p,0xffe27a,5);sfx('tick');if(e.hp<=0) foeKill(e,how||'shot')}
-function foeKill(e,how){if(e.state!=='live') return;M.ko++;if(how==='spin') M.spinKO=(M.spinKO||0)+1;const pts=PTS[e.kind]||100,big=e.kind==='jet'||e.kind==='truck'||e.kind==='bunker';
+function foeHit(e,n,how){if(e.state!=='live') return;e.hp-=n;spark(e.p,0xffc890,5);sfx('tick');if(e.hp<=0) foeKill(e,how||'shot')}
+// knocked out: it blows up its own way, and you get its name and what it's worth in the readout (round 7). Crates don't
+// count as bad guys, but now and then one holds a bonus
+function foeKill(e,how){if(e.state!=='live') return;const air=M.v.cat==='air',crate=e.kind==='crate';if(how==='spin') M.spinKO=(M.spinKO||0)+1;
+  const pts=PTS[e.kind]||100,big=MAJOR.has(e.kind)||e.kind==='truck'||e.kind==='fuel',half=how==='ram'&&e.kind!=='balloon'&&!crate;
   foeBoom(e);
-  const word=how==='missile'?pick(KILLW.missile):how==='spin'?pick(KILLW.spin):how==='deflect'?'DEFLECTED!':how==='reflect'?'RETURN TO SENDER!':how==='ram'?(e.kind==='block'?'SMASH!':e.kind==='balloon'?'POP!':'BONK!'):pick(KILLW[e.wk||e.kind]||KILLW.drone);
-  score(how==='ram'&&e.kind!=='balloon'?Math.round(pts*.5):pts,e.p,word,big);
-  if(e.kind==='drone'||e.kind==='jet'||e.kind==='recon'){e.state='ko';e.vy=e.kind==='drone'?-2:-6;e.t=0}
-  else if(e.kind==='truck'||e.kind==='bunker'||e.kind==='dish'||e.kind==='turret'){e.state='wreck';e.t=0;wreckLook(e)}else{e.state='gone';M.scene.remove(e.g)}
+  if(crate){M.crateKO++;crateLoot(e)}else{M.ko++;M.tgtKO++;if(MAJOR.has(e.kind)) M.majorKO++}
+  score(half?Math.round(pts*.5):pts,e.p,FOE_NAME[e.model]||FOE_NAME[e.kind]||'TARGET',big,air?Math.round(foeVal(e)*(half?.5:1)):null);
+  if(e.kind==='drone'||e.kind==='jet'||e.kind==='recon'||e.kind==='heli'){e.state='ko';e.vy=e.kind==='drone'?-2:-6;e.t=0}
+  else if(WRECKS.has(e.kind)){e.state='wreck';e.t=0;wreckLook(e)}else{e.state='gone';M.scene.remove(e.g)}
   const ko=$('#m-ko');if(ko) ko.textContent=M.ko}
 function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat==='air',fl=Math.hypot(fwd.x,fwd.z)||1,fx=fwd.x/fl,fz=fwd.z/fl,shield=(P.shieldT||0)>0,spin=(P.rollT||0)>0;
   for(const e of M.foes){if(e.state==='gone') continue;const g=e.g;e.t+=dt;
     if(e.state==='fade'){e.fade-=dt;g.scale.setScalar(Math.max(.001,e.sc0*e.fade/.5));if(e.fade<=0){e.state='gone';M.scene.remove(g)}continue}
     if(e.state==='ko'){e.vy=Math.max(e.vy-14*dt,-30);g.position.y+=e.vy*dt;if(e.vel) g.position.addScaledVector(e.vel,dt*.6);g.rotation.z+=dt*5;g.rotation.x+=dt*2;
       e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=.07;puff(g.position,0x333333,1.6,1.1,3)}
-      if(g.position.y<M.heightAt(g.position.x,g.position.z)+.5||e.t>5){if(e.kind==='jet'||e.kind==='recon') fxBlast(g.position.clone(),1.2);e.state='gone';M.scene.remove(g)}continue}
+      if(g.position.y<M.heightAt(g.position.x,g.position.z)+.5||e.t>5){if(e.kind==='jet'||e.kind==='recon'||e.kind==='heli') fxBlast(g.position.clone(),1.2);e.state='gone';M.scene.remove(g)}continue}
     // wrecks smoke for a while: burning vehicles (black smoke and flames), a dusty bunker, a sparking dish
-    if(e.state==='wreck'){e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=e.kind==='truck'?.18:.3;puff(e.p,e.kind==='bunker'?0x6f6d66:0x2e2e2e,e.kind==='truck'?2.2:1.8,1.7,5);
-        if(e.kind==='truck'&&Math.random()<.45) puff(e.p,0xff7a2a,1.2,.35,4);if(e.kind==='dish'&&Math.random()<.4) spark(e.p,0x9fe8ff,3)}if(e.t>6){e.state='gone';M.scene.remove(g)}continue}
+    if(e.state==='wreck'){const burn=e.kind==='truck'||e.kind==='fuel'||e.kind==='sam';e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=burn?.18:.3;puff(e.p,e.kind==='bunker'||e.kind==='watch'?0x6f6d66:0x2e2e2e,e.kind==='fuel'?3.2:burn?2.2:1.8,e.kind==='fuel'?2.4:1.7,e.kind==='fuel'?7:5);
+        if(burn&&Math.random()<.45) puff(e.p,0xff7a2a,1.2,.35,4);if(e.kind==='dish'&&Math.random()<.4) spark(e.p,0x9fe8ff,3)}if(e.t>6){e.state='gone';M.scene.remove(g)}continue}
     // movement
     if(e.kind==='drone'){
       if(e.rise>0){e.rise=Math.max(0,e.rise-dt);const u=1-e.rise/1.4;g.position.y=e.y0+(e.y1-e.y0)*u*u*(3-2*u)}
@@ -4306,7 +4408,10 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
     else if(e.kind==='recon'){e.s+=M.cruise*.42*dt;const p=coursePoint(M.course.pts,e.s),lat=e.lat+Math.sin(e.t*.7+e.ph)*6,x=p.x+p.nx*lat,z=p.z+p.nz*lat;
       g.position.set(x,Math.max(p.y+e.y1+Math.sin(e.t*.5+e.ph)*3,M.heightAt(x,z)+20),z);g.lookAt(x-p.dx,g.position.y,z-p.dz);g.rotateZ(Math.cos(e.t*.7+e.ph)*.3);spinParts(g,dt);e.vel.set(p.dx,0,p.dz);e.p.copy(g.position)}
     // forts stand still; the turrets swing their guns toward you
-    else if(e.kind==='bunker'||e.kind==='dish'||e.kind==='wall'||e.kind==='barricade'||e.kind==='turret'){e.p.set(g.position.x,g.position.y+e.off,g.position.z)}
+    else if(e.kind==='bunker'||e.kind==='dish'||e.kind==='wall'||e.kind==='barricade'||e.kind==='turret'||e.kind==='fuel'||e.kind==='sam'||e.kind==='watch'||e.kind==='crate'){e.p.set(g.position.x,g.position.y+e.off,g.position.z)}
+    // the attack helicopter hovers over its depot, bobbing a little, and turns to face you; its rotors spin
+    else if(e.kind==='heli'){const u=g.userData;if(u.rotor) u.rotor.rotation.y+=dt*24;if(u.tail) u.tail.rotation.x+=dt*40;g.position.y=e.y0+Math.sin(e.t*1.2+e.ph)*1.4;
+      let dy=Math.atan2(P.x-g.position.x,P.z-g.position.z)+Math.PI-g.rotation.y;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;g.rotation.y+=dy*Math.min(1,dt*1.5);g.rotation.z=Math.sin(e.t*.9+e.ph)*.06;e.p.copy(g.position)}
     else if(e.kind==='jet'){const to=new T.Vector3(P.x-g.position.x,P.y-g.position.y,P.z-g.position.z),d=to.length()||1,ahead0=-(to.x*fx+to.z*fz);
       if(e.mode==='in'){e.vel.lerp(to.clone().multiplyScalar(1/d),Math.min(1,dt*.4)).normalize();if(ahead0<-90){e.mode='turn';e.tt=0}}
       else if(e.mode==='turn'){e.tt+=dt;e.vel.lerp(to.clone().multiplyScalar(1/d),Math.min(1,dt*1.3)).normalize();if(e.tt>2.4) e.mode='chase'}
@@ -4326,11 +4431,11 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
     if(spin&&air&&dist<ROLL_REACH&&(e.kind==='drone'||e.kind==='jet'||e.kind==='balloon')){foeKill(e,'spin');continue}
     // bumping into it
     if(dist<e.cr+(air?5:3)){
-      if(e.kind==='balloon') foeKill(e,'ram');
+      if(e.kind==='balloon'||e.kind==='crate') foeKill(e,'ram');
       else if(shield&&e.kind!=='truck'&&e.kind!=='block') foeKill(e,'deflect');
-      else if(e.kind==='block'){hurt(4,'CRASH!');P.speed*=.35;foeKill(e,'ram')}
-      else if(e.kind==='truck'){hurt(tier.crash+3,'RAMMED!');P.speed*=.5;foeKill(e,'ram')}
-      else{hurt(e.kind==='bot'?Math.ceil(tier.crash*.6):tier.crash,e.kind==='mine'?'BOOM! A MINE!':e.kind==='bot'?'BONK! A ROBOT!':'OUCH! WATCH OUT!');foeKill(e,'ram')}
+      else if(e.kind==='block'){hurt(4,'YOU HIT THE ROAD BLOCK');P.speed*=.35;foeKill(e,'ram')}
+      else if(e.kind==='truck'){hurt(tier.crash+3,'RAMMED BY A TRUCK');P.speed*=.5;foeKill(e,'ram')}
+      else{hurt(e.kind==='bot'?Math.ceil(tier.crash*.6):tier.crash,e.kind==='mine'?'YOU HIT A MINE':e.kind==='bot'?'YOU HIT A ROBOT':'COLLISION! WATCH OUT');foeKill(e,'ram')}
       continue}
     // left behind: early bad guys can't catch you, so they fade away once you pass them
     if((ahead<-(air?40:30)&&e.kind!=='jet'&&!(e.kind==='truck'&&e.chase))||dist>2600){e.state='fade';e.fade=.5;e.sc0=g.scale.x}
@@ -4367,6 +4472,7 @@ function foeKit(T,renderer){
     bugDef=Object.assign({},VEH.find(x=>x.id==='rbuggy'),{col:0x8a5a2e}),suvDef=Object.assign({},VEH.find(x=>x.id==='rezvani'),{col:0x30353b});
   const conc=toonMat(T,0x9a9890),concD=toonMat(T,0x6f6d66),sandM=toonMat(T,0xb59a6a),steel=toonMat(T,0x4a525c),dark=toonMat(T,0x1b1f24),dishM=toonMat(T,0xd9dde1,{side:T.DoubleSide});
   const mesh=(geo,mat,x,y,z,par)=>{const o=new T.Mesh(geo,mat);o.position.set(x,y,z);par.add(o);return o};
+  const tankM=toonMat(T,0xe6e2d8),redM=toonMat(T,0xc0392b),wood=toonMat(T,0x8a6a42),woodD=toonMat(T,0x5a4029),roofM=toonMat(T,0x4a4a42),oliveM=toonMat(T,0x4f5d3a),glassM=toonMat(T,0x1d2a33),crateM=toonMat(T,0xa8814e),burnt=toonMat(T,0x2a2624);
   // a gun on a little turntable that swings toward you: twin barrels along +z
   const gunHead=(par,x,y,z,sc)=>{const h=new T.Group();h.position.set(x,y,z);h.scale.setScalar(sc||1);par.add(h);mesh(new T.BoxGeometry(2.2,1.2,2.2),steel,0,.6,0,h);
     const b=new T.Group();b.position.set(0,.8,0);h.add(b);[-.45,.45].forEach(bx=>{const c=mesh(new T.CylinderGeometry(.14,.16,3.2,6),dark,bx,0,1.6,b);c.rotation.x=Math.PI/2});h.userData.barrels=b;return h};
@@ -4392,7 +4498,32 @@ function foeKit(T,renderer){
     bot:()=>{const g=new T.Group();g.add(new T.Mesh(botBody,tm));const legs=[-.55,.55].map(x=>{const l=new T.Mesh(legG,legM);l.position.set(x,2.2,0);g.add(l);return l});g.userData.legs=legs;return g},
     mine:()=>new T.Mesh(mineG,tm),
     truck:()=>{const g=buildVehicle(T,truckDef,true,{env:vehEnv(T,renderer)});g.scale.setScalar(VEH_S);g.rotation.order='YXZ';return g},
-    jet:()=>{const g=buildVehicle(T,jetDef,true,{env:vehEnv(T,renderer),msl:4});g.scale.setScalar(VEH_S);return g}
+    jet:()=>{const g=buildVehicle(T,jetDef,true,{env:vehEnv(T,renderer),msl:4});g.scale.setScalar(VEH_S);return g},
+    // round 7: the fuel depot and the crates. A fuel tank (off-white with a red band, a domed roof, a ladder and a pipe)
+    fuel:()=>{const g=new T.Group();mesh(new T.CylinderGeometry(5.4,5.6,.6,16),concD,0,.3,0,g);mesh(new T.CylinderGeometry(4,4,7,18),tankM,0,4.1,0,g);mesh(new T.CylinderGeometry(4.04,4.04,.7,18),redM,0,5.9,0,g);
+      mesh(new T.SphereGeometry(4,18,6,0,Math.PI*2,0,Math.PI/2),tankM,0,7.6,0,g).scale.y=.35;mesh(new T.BoxGeometry(.5,7.6,.25),steel,4.15,4.2,0,g);
+      const pp=mesh(new T.CylinderGeometry(.35,.35,6,8),steel,0,1,5.6,g);pp.rotation.x=Math.PI/2;g.scale.setScalar(1.15);return g},
+    // a wooden watchtower: four splayed legs, cross braces, a railed platform and a little roof
+    watch:()=>{const g=new T.Group();[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>{const l=mesh(new T.BoxGeometry(.5,11,.5),woodD,x*2,5.5,z*2,g);l.rotation.set(z*.04,0,-x*.04)});
+      [2,-2].forEach(z=>mesh(new T.BoxGeometry(4.6,.25,.25),woodD,0,4.5,z,g));[2,-2].forEach(x=>mesh(new T.BoxGeometry(.25,.25,4.6),woodD,x,7.5,0,g));
+      mesh(new T.BoxGeometry(5.6,.4,5.6),wood,0,11,0,g);[2.65,-2.65].forEach(z=>mesh(new T.BoxGeometry(5.6,1.1,.3),wood,0,11.75,z,g));[2.65,-2.65].forEach(x=>mesh(new T.BoxGeometry(.3,1.1,5.6),wood,x,11.75,0,g));
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([x,z])=>mesh(new T.BoxGeometry(.25,3.2,.25),woodD,x*2.5,12.8,z*2.5,g));mesh(new T.ConeGeometry(4.5,2.2,4),roofM,0,15.4,0,g).rotation.y=Math.PI/4;return g},
+    // an attack helicopter: olive body, a tinted canopy at the nose (toward -z), a tail boom, skids, rocket pods and spinning rotors
+    heli:()=>{const g=new T.Group();mesh(new T.BoxGeometry(3,3,7),oliveM,0,0,0,g);mesh(new T.SphereGeometry(1.6,10,8),glassM,0,.3,-3.6,g).scale.set(.95,.85,1.1);
+      mesh(new T.BoxGeometry(.8,.9,8),oliveM,0,.6,7,g);mesh(new T.BoxGeometry(.2,2.4,1.4),oliveM,0,1.6,10.6,g);const tr=mesh(new T.BoxGeometry(.1,3,.3),dark,.35,1.6,10.8,g);
+      mesh(new T.CylinderGeometry(.25,.25,1,6),dark,0,2,0,g);const rot=new T.Group();rot.position.set(0,2.6,0);g.add(rot);[0,Math.PI/2].forEach(a=>{mesh(new T.BoxGeometry(17,.12,.7),dark,0,0,0,rot).rotation.y=a});
+      [-1.4,1.4].forEach(x=>{mesh(new T.BoxGeometry(.2,.2,7),dark,x,-2.3,0,g);mesh(new T.BoxGeometry(.15,1,.15),dark,x,-1.8,-1.5,g);mesh(new T.BoxGeometry(.15,1,.15),dark,x,-1.8,1.5,g)});
+      [-1.9,1.9].forEach(x=>mesh(new T.CylinderGeometry(.45,.45,2.6,8),steel,x,-.6,-.5,g).rotation.x=Math.PI/2);g.userData.rotor=rot;g.userData.tail=tr;g.scale.setScalar(1.1);return g},
+    // a missile launcher truck: an olive six-wheeler with four missiles on a turntable that swings toward you
+    sam:()=>{const g=new T.Group();mesh(new T.BoxGeometry(5,1.6,8),oliveM,0,1.5,0,g);mesh(new T.BoxGeometry(4.6,1.8,2.4),oliveM,0,2.6,-3,g);
+      [-1,1].forEach(x=>[-2.7,0,2.7].forEach(z=>{mesh(new T.CylinderGeometry(.8,.8,.7,10),dark,x*2.3,.8,z,g).rotation.z=Math.PI/2}));
+      const hd=new T.Group();hd.position.set(0,2.3,1.2);g.add(hd);mesh(new T.CylinderGeometry(1.4,1.6,.8,10),steel,0,.4,0,hd);const b=new T.Group();b.position.set(0,1.3,0);hd.add(b);
+      [[-.65,0],[.65,0],[-.65,1],[.65,1]].forEach(([x,y])=>{mesh(new T.CylinderGeometry(.36,.36,4.6,8),oliveM,x,y*.85,.6,b).rotation.x=Math.PI/2;mesh(new T.ConeGeometry(.36,.9,8),tankM,x,y*.85,3.35,b).rotation.x=Math.PI/2});
+      hd.userData.barrels=b;g.userData.head=hd;return g},
+    // a wooden supply crate with a darker frame
+    crate:()=>{const g=new T.Group();mesh(new T.BoxGeometry(3.2,3.2,3.2),crateM,0,1.6,0,g);[[1.55,1.55],[1.55,-1.55],[-1.55,1.55],[-1.55,-1.55]].forEach(([x,z])=>mesh(new T.BoxGeometry(.36,3.3,.36),woodD,x,1.6,z,g));
+      [.18,3.02].forEach(y=>mesh(new T.BoxGeometry(3.4,.34,3.4),woodD,0,y,0,g));g.scale.setScalar(1.3);return g},
+    burnt
   };
 }
 
@@ -4497,7 +4628,7 @@ function buildMission(v,mk,route,pilot,plan){
     <div class="m-top">
       <button class="m-btn" id="m-exit">✕ EXIT</button>
       <div class="m-obj"><b id="m-obj">Loading</b><span>${esc(pilot.name)} · ${esc(v.name)}</span>
-        <div class="m-gauges"><span>${v.cat==='air'?'KT':v.cat==='sea'?'KT':'MPH'} <b id="m-spd">0</b></span><span>ALT <b id="m-alt">0</b></span><span>SCORE <b id="m-score">0</b></span><span>KO <b id="m-ko">0</b></span>${course.low?'<span>RADAR <b id="m-rad" class="rok">LOW</b></span>':''}</div>
+        <div class="m-gauges"><span>${v.cat==='air'?'KT':v.cat==='sea'?'KT':'MPH'} <b id="m-spd">0</b></span><span>ALT <b id="m-alt">0</b></span><span>${v.cat==='air'?'BONUS':'SCORE'} <b id="m-score">${v.cat==='air'?'$0':'0'}</b></span><span>KO <b id="m-ko">0</b></span>${course.low?'<span>RADAR <b id="m-rad" class="rok">LOW</b></span>':''}</div>
         <div class="m-hull"><i id="m-hull" style="width:100%"></i></div>${course.low?'<div class="m-radar"><i id="m-radi"></i></div>':''}</div>
       <div class="m-side"><canvas id="minimap" width="160" height="160"></canvas><div class="m-btns"><button class="m-btn" id="m-cam">VIEW: OUTSIDE</button><button class="m-btn" id="m-snd">SOUND: ${S.sound===false?'OFF':'ON'}</button>${v.cat==='air'?`<button class="m-btn" id="m-assist">MODE: ${MODE_NAME[S.assist||'casual']}</button>`:''}</div></div>
     </div>
@@ -4505,7 +4636,7 @@ function buildMission(v,mk,route,pilot,plan){
       <div class="stick-zone" id="m-stick"><div class="stick-base" id="m-sbase" hidden><div class="stick-knob" id="m-knob"></div></div></div>
       <div class="stick-hint" id="m-hint">${ctlHint(v,FM)}</div>${v.cat==='air'?`<button class="ap${S.autopilot?' on':''}" id="m-ap"><i></i>AUTOPILOT <b>${S.autopilot?'ON':'OFF'}</b></button>`:''}
       ${v.cat==='air'?'<div class="thr" id="m-thr"><span>THROTTLE</span><i id="m-thri" style="height:60%"></i></div><button class="boost" id="m-boost">BOOST</button>':'<div class="pedals"><button class="pedal brake" id="m-brake">BRAKE</button><button class="pedal gas" id="m-gas">GAS</button></div>'}
-      <button class="fire ${v.cat==='air'?'':'solo'}" id="m-fire">${v.cat==='air'?'<i class="heat" id="m-heat"></i>':''}${icon('target')}<span id="m-firel">FIRE</span></button>${v.cat==='air'?`<button class="msl" id="m-msl">${icon('rocket')}<b id="m-msln">${mslCount(v)}</b><span>MISSILE</span></button>`:''}
+      <button class="fire ${v.cat==='air'?'':'solo'}" id="m-fire">${v.cat==='air'?'<i class="heat" id="m-heat"></i>':''}${icon('target')}${v.cat==='air'&&!VW.beam?'<b class="ammo" id="m-ammo">'+GUN_AMMO+'</b>':''}<span id="m-firel">FIRE</span></button>${v.cat==='air'?`<button class="msl" id="m-msl">${icon('rocket')}<b id="m-msln">${mslCount(v)}</b><span>MISSILE</span></button>`:''}
     </div>`;
 
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:type==='recon'});
@@ -4630,15 +4761,15 @@ function buildMission(v,mk,route,pilot,plan){
     // a wall to fly over, or a wall with a gap to fly through (a bridge to fly under, over water)
     const makeSpecial=(kind,s0)=>{const p=coursePoint(course.pts,s0),yc=p.y,wet=waterAt(p.x,p.z),g0=Math.min(...[-1,-.5,0,.5,1].map(f=>heightAt(p.x+p.nx*f*span,p.z+p.nz*f*span)))-6,G=frame(p),
         o={kind,s:s0,ox:p.x,oz:p.z,dx:p.dx,dz:p.dz,v0:-5,v1:5,sIn:s0-5,sOut:s0+5,lat:0,R:span,hit:false,done:false,sA:s0-Math.max(lg*1.25,cruise*2.6),sB:s0+Math.max(lg*.9,cruise*1.8)};
-      if(kind==='wall'){o.top=yc+16+3*gk0;o.solids=[{u0:-span,u1:span,y0:-1e9,y1:o.top}];Object.assign(o,{pts:PTS.over,msg:'OVER THE WALL!',hitMsg:'CRUNCH! YOU HIT THE WALL',warnMsg:'WALL AHEAD! PULL UP OVER IT',dust:mk==='moab'?0xc4643a:0x9ca3ab});
+      if(kind==='wall'){o.top=yc+16+3*gk0;o.solids=[{u0:-span,u1:span,y0:-1e9,y1:o.top}];Object.assign(o,{pts:PTS.over,msg:'OVER THE WALL!',hitMsg:'YOU HIT THE WALL',warnMsg:'WALL AHEAD! PULL UP OVER IT',dust:mk==='moab'?0xc4643a:0x9ca3ab});
         const m=new T.Mesh(finGeo(T,mk==='moab'?'sand':'granite',77+Math.round(s0)),toonMat(T,0xffffff,{vertexColors:true,flatShading:true}));m.scale.set(span*2,o.top-g0+3,10);m.position.y=(o.top+3+g0)/2;G.add(m);return o}
       const hw=15*gk0+9;
       if(wet){const dB=yc+10*gk0+9,dT=dB+3.5,wy=heightAt(p.x,p.z)-2;Object.assign(o,{kind:'bridge',top:dT,v0:-7,v1:7,sIn:s0-7,sOut:s0+7,pass:{u0:-hw,u1:hw,y0:-1e9,y1:dB},
-          solids:[{u0:-span,u1:span,y0:dB,y1:dT},{u0:hw,u1:hw+5.2,y0:-1e9,y1:dB},{u0:-hw-5.2,u1:-hw,y0:-1e9,y1:dB},{u0:span*.65-3,u1:span*.65+3,y0:-1e9,y1:dB},{u0:-span*.65-3,u1:-span*.65+3,y0:-1e9,y1:dB}],pts:PTS.gap,msg:'UNDER THE BRIDGE!',hitMsg:'CLANG! YOU HIT THE BRIDGE',warnMsg:'BRIDGE AHEAD! FLY UNDER IT',dust:0x8a939e});
+          solids:[{u0:-span,u1:span,y0:dB,y1:dT},{u0:hw,u1:hw+5.2,y0:-1e9,y1:dB},{u0:-hw-5.2,u1:-hw,y0:-1e9,y1:dB},{u0:span*.65-3,u1:span*.65+3,y0:-1e9,y1:dB},{u0:-span*.65-3,u1:-span*.65+3,y0:-1e9,y1:dB}],pts:PTS.gap,msg:'UNDER THE BRIDGE!',hitMsg:'YOU HIT THE BRIDGE',warnMsg:'BRIDGE AHEAD! FLY UNDER IT',dust:0x8a939e});
         const steel=toonMat(T,0x3d4651),rail=toonMat(T,0xd8d2c4),pierM=toonMat(T,0xa8a49a);box(G,span*2,dT-dB,12,0,(dB+dT)/2,0,steel);for(const zz of [-5.6,5.6]) box(G,span*2,1.6,.6,0,dT+.8,zz,rail);
         for(const xx of [-(hw+2.6),hw+2.6,-span*.65,span*.65]){const c=new T.Mesh(new T.CylinderGeometry(2.6,3,Math.max(2,dB-wy),10),pierM);c.position.set(xx,(dB+wy)/2,0);G.add(c)}
         return o}
-      const hh=10*gk0+8;Object.assign(o,{kind:'gate',top:yc+44,pass:{u0:-hw,u1:hw,y0:yc-hh,y1:yc+hh},pts:PTS.gap,msg:'THREADED THE GAP!',hitMsg:'BONK! AIM FOR THE GAP',warnMsg:'WALL AHEAD! FLY THROUGH THE GAP',dust:0xb9b4a8});
+      const hh=10*gk0+8;Object.assign(o,{kind:'gate',top:yc+44,pass:{u0:-hw,u1:hw,y0:yc-hh,y1:yc+hh},pts:PTS.gap,msg:'THREADED THE GAP!',hitMsg:'MISSED THE GAP',warnMsg:'WALL AHEAD! FLY THROUGH THE GAP',dust:0xb9b4a8});
       o.solids=[{u0:-span,u1:-hw,y0:-1e9,y1:o.top},{u0:hw,u1:span,y0:-1e9,y1:o.top},{u0:-hw,u1:hw,y0:yc+hh,y1:o.top},{u0:-hw,u1:hw,y0:-1e9,y1:yc-hh}];
       const cM=toonMat(T,0xb9b4a8),cD=toonMat(T,0x8f8b80),hz=toonMat(T,0xffc845),H0=o.top-g0;
       box(G,span-hw,H0,8,-(span+hw)/2,g0+H0/2,0,cM);box(G,span-hw,H0,8,(span+hw)/2,g0+H0/2,0,cM);box(G,2*hw,o.top-(yc+hh),8,0,(o.top+yc+hh)/2,0,cM);if(yc-hh>g0) box(G,2*hw,yc-hh-g0,8,0,(yc-hh+g0)/2,0,cM);
@@ -4653,7 +4784,7 @@ function buildMission(v,mk,route,pilot,plan){
       let g0=1e9;for(let f=0;f<=1;f+=.25) for(const u of [-1,-.5,0,.5,1]) g0=Math.min(g0,heightAt(A.x+cx*L*f-cz*u*span,A.z+cz*L*f+cx*u*span));g0=Math.min(g0,yc-bh-4)-6;
       const o={kind:'tunnel',s:(s1+s2)/2,ox:A.x,oz:A.z,dx:cx,dz:cz,v0:0,v1:L,sIn:s1,sOut:s2,lat:0,R:span,top,yc,g0,Ht:top-g0,hit:false,done:false,sA:s1-Math.max(lg,cruise*1.6),sB:s2+Math.max(lg*.9,cruise*1.4),
         pass:{u0:-bw,u1:bw,y0:yc-bh,y1:yc+bh},solids:[{u0:-span,u1:-bw,y0:-1e9,y1:top},{u0:bw,u1:span,y0:-1e9,y1:top},{u0:-bw,u1:bw,y0:yc+bh,y1:top},{u0:-bw,u1:bw,y0:-1e9,y1:yc-bh}],
-        pts:PTS.tunnel,msg:'THROUGH THE TUNNEL!',hitMsg:'SCRAPE! STAY IN THE MIDDLE OF THE TUNNEL',warnMsg:'TUNNEL AHEAD! STAY IN THE MIDDLE',dust:mk==='moab'?0xc4643a:0x9ca3ab};
+        pts:PTS.tunnel,msg:'THROUGH THE TUNNEL!',hitMsg:'STAY IN THE MIDDLE OF THE TUNNEL',warnMsg:'TUNNEL AHEAD! STAY IN THE MIDDLE',dust:mk==='moab'?0xc4643a:0x9ca3ab};
       const G=new T.Group();G.position.set(A.x,0,A.z);G.rotation.y=Math.atan2(cx,cz);scene.add(G);
       const m=new T.Mesh(tunnelGeo(T,mk==='moab'?'sand':'granite',span,top-g0,yc-g0,bw,bh,L,91+Math.round(s1)),toonMat(T,0xffffff,{vertexColors:true,flatShading:true}));m.position.y=g0;G.add(m);
       const lamp=new T.MeshBasicMaterial({color:0xffe9a8});for(let z=10;z<L-6;z+=16){const b=new T.Mesh(new T.BoxGeometry(2.4,.6,1.2),lamp);b.position.set(0,yc+bh-1.2,z);G.add(b)}
@@ -4709,6 +4840,20 @@ function buildMission(v,mk,route,pilot,plan){
   {const d=new T.Object3D();d.rotation.order='YXZ';const col=new T.Color(0x7ff0ff);
     lane.forEach((r,i)=>{d.position.set(r.x,r.y,r.z);d.rotation.set(-(r.pitch||0),Math.atan2(r.dx,r.dz),0);d.updateMatrix();laneMesh.setMatrixAt(i,d.matrix);if(v.cat==='air') laneMesh.setColorAt(i,col);r.i=i})}
   scene.add(laneMesh);
+  // PICKUP RINGS (round 7, J and Phoenix: like grabbing a star in a kart racer): two each of AMMO, MISSILES and a gold STAR,
+  // spread along the run, each just off one side of the boxes (narrow, so you have to steer for it), away from the obstacles
+  // (with room after each one to drop back down to the boxes), the checkpoints, the arch and the final run in. A plane with a laser (no rounds to count) gets stars instead of ammo
+  const pickups=[],pkTex={};
+  if(v.cat==='air'){const lg=Math.max(82,cruise*1.53),R=6.5*gk,last=course.end-Math.max(420,cruise*6),
+      busy=s=>obst.some(o=>s>o.sA-20&&s<o.sB+Math.max(120,cruise*3))||course.cps.some(cp=>Math.abs(cp.s-s)<lg*1.2)||(arch&&Math.abs(arch.s-s)<Math.max(260,cruise*3));
+    [['star',.2],['ammo',.34],['msl',.47],['star',.58],['ammo',.7],['msl',.82]].forEach(([kind,f],i)=>{if(kind==='ammo'&&VW.beam) kind='star';let s0=null;
+      for(let k=0;k<60&&s0==null;k++) for(const sg of [1,-1]){const s=course.end*f+sg*k*20;if(s>lg*3&&s<last&&!busy(s)&&!pickups.some(r=>Math.abs(r.s-s)<lg*1.5)){s0=s;break}}
+      if(s0==null) return;const p=CP(s0),q=CP(s0+14),off=(i%2?1:-1)*gw*(kind==='star'?.62:.42),x=p.x+p.nx*off,z=p.z+p.nz*off,pitch=Math.atan2(q.y-p.y,14),col=PICK[kind].col;
+      const G=new T.Group();G.position.set(x,p.y,z);G.rotation.order='YXZ';G.rotation.set(-pitch,Math.atan2(p.dx,p.dz),0);
+      G.add(new T.Mesh(new T.TorusGeometry(R,R*.13,8,36),new T.MeshBasicMaterial({color:col})));
+      G.add(new T.Mesh(new T.TorusGeometry(R*1.1,R*.32,8,36),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false})));
+      const ic=new T.Sprite(new T.SpriteMaterial({map:pickTex(T,kind,pkTex),transparent:true,depthWrite:false}));ic.scale.setScalar(R*1.35);G.add(ic);G.userData.icon=ic;scene.add(G);
+      pickups.push({kind,s:s0,off,x,y:p.y,z,dx:p.dx,dz:p.dz,pitch,R,g:G})})}
   // checkpoints: two gates, then the Badlands outpost (a radar to blow up, a camp to photograph, or a last gate)
   // the ENEMY OUTPOST (planes on a strike run) takes about 5 and a half (ROOKIE), 6 and a half (PILOT) or 7 and a half (ACE)
   // seconds of steady fire from this plane's guns, or three missiles. It stands 30 units to one side of the flight line
@@ -4743,7 +4888,9 @@ function buildMission(v,mk,route,pilot,plan){
     if(v.cat==='air'){enc.push({s:s0+.28*H,kind:'drones',n:tier.group});if(tier.group>2&&h<2) enc.push({s:s0+.9*H,kind:'drones',n:tier.group-1});
       // round 6: a gang fort every hop, a mixed convoy, and a slow recon plane on the middle hop (and the last one on PILOT and ACE)
       if(tier.fort!==0) enc.push({s:s0+.42*H,kind:'fort'});enc.push({s:s0+.58*H,kind:'convoy',n:h===2?3:2,v:h});enc.push({s:s0+.7*H,kind:'balloons'});
-      if(tier.recon!==false&&(h===1||(h===2&&tier.group>2))) enc.push({s:s0+.2*H,kind:'recon'});if(tier.jets&&h>0) enc.push({s:s0+.12*H,kind:'jets',n:tier.jets})}
+      if(tier.recon!==false&&(h===1||(h===2&&tier.group>2))) enc.push({s:s0+.2*H,kind:'recon'});if(tier.jets&&h>0) enc.push({s:s0+.12*H,kind:'jets',n:tier.jets});
+      // round 7: a fuel depot on the second and third hops, and some crates on every hop
+      if(h>0) enc.push({s:s0+.8*H,kind:'depot'});enc.push({s:s0+rnd(.33,.52)*H,kind:'crates'})}
     else if(v.cat==='ground'){enc.push({s:s0+.3*H,kind:'bots',n:tier.group});enc.push({s:s0+.55*H,kind:'block'});enc.push({s:s0+.78*H,kind:'hover',n:2});
       if(tier.trucks&&h>0) enc.push({s:s0+.4*H,kind:tier.trucks>1&&h===2?'chase':'oncoming'})}
     else{enc.push({s:s0+.35*H,kind:'drones',n:tier.group,low:true});enc.push({s:s0+.66*H,kind:'mines'})}}
@@ -4755,18 +4902,25 @@ function buildMission(v,mk,route,pilot,plan){
   const P={x:o0.x,z:o0.z,y:0,yaw:Math.atan2(-(d0.x-o0.x),-(d0.z-o0.z)),pitch:0,roll:0,speed:v.cat==='air'?maxS*.6:0,hull:100,thr:FM&&FM.rotor?.5:.6,bob:0};
   if(FM){P.q=new T.Quaternion().setFromEuler(new T.Euler(0,P.yaw,0,'YXZ'));P.vr=FM.vmax*(FM.rotor?.5:FM.ab?.5:.75);P.sink=0;P.vy=0;P.g=1;P.speed=comp(P.vr)}
   P.y=v.cat==='air'?(s0p?s0p.y:heightAt(P.x,P.z)+90):heightAt(P.x,P.z);
-  M={v,mk,type,armed:true,realArmed:armed,renderer,scene,camera,stops,idx:0,P,FM,tier,cruise,course,foes:[],orbs:[],fx:[],enc,encI:0,lane,laneMesh,ringK,gw,gh,lri:0,gateRun:0,score:0,scoreMax,combo:1,ci:0,prog:0,off:0,offD:0,shake:0,drones:[],shots:[],bits:[],puffs:[],flash:0,ko:0,hits:0,photos:0,cam:'chase',intro:3.2,input:{x:0,y:0,fire:false},keys:{},t:0,last:performance.now(),done:false,spawned:false,fireCd:0,raf:0,
+  M={v,mk,type,armed:true,realArmed:armed,renderer,scene,camera,stops,idx:0,P,FM,tier,cruise,course,foes:[],orbs:[],fx:[],sp:[],loot:[],enc,encI:0,lane,laneMesh,ringK,gw,gh,lri:0,gateRun:0,score:0,scoreMax,combo:1,ci:0,prog:0,off:0,offD:0,shake:0,drones:[],shots:[],bits:[],puffs:[],flash:0,ko:0,hits:0,photos:0,cam:'chase',intro:3.2,input:{x:0,y:0,fire:false},keys:{},t:0,last:performance.now(),done:false,spawned:false,fireCd:0,raf:0,
     maxS,heightAt,waterAt,size,root,lastBonk:-9,model,ringMat,ringNext,kit:foeKit(T,renderer),fxSph:new T.SphereGeometry(1,12,8),fxRing:new T.RingGeometry(.82,1,40),orbGeo:new T.SphereGeometry(1.5,12,8),orbMat:new T.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),orbGood:new T.MeshBasicMaterial({color:0x7ff0f3,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),shotGeo:VW.rocket?new T.CylinderGeometry(.35,.35,2.6,8).rotateX(Math.PI/2):v.cat==='air'?new T.BoxGeometry(.45,.45,1):new T.BoxGeometry(.32,.32,1),shotMat:new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
-    puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;scene.add(f);return f})(),
+    puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xffcfa8,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;scene.add(f);return f})(),
     beam:VW.beam?(()=>{const b=new T.Mesh(new T.CylinderGeometry(.25,.25,1,6,1,true).rotateX(Math.PI/2).translate(0,0,.5),new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));b.visible=false;scene.add(b);return b})():null,wpn:VW,heat:0,hot:false,gunSide:0,guns:v.cat==='air'?model.userData.guns||null:null,msl:mslCount(v),mslMax:mslCount(v),missiles:[],mslCd:0,mslShot:0,mslHits:0,mslMesh:v.cat==='air'?mslMesh(T):null,armMul:1/(1+.25*(VU.arm-1))/condMul(v),intel:0,bitGeo:new T.BoxGeometry(1.4,1.4,1.4),bitMat:toonMat(T,0x9a6a3a),VEX,minElev:t.min,low:!!course.low,run,radarUp:42+gh,radar:0,spotted:0,arch,treeGrid:course.low?TG:null,radarMesh,
-    obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
-    slugMat:VW.gun&&v.cat==='air'?new T.MeshPhongMaterial({color:0x9aa1a8,specular:0xffffff,shininess:110,emissive:0x1e2226}):null};
+    obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?GUN_AMMO:0,ammo:v.cat==='air'&&!VW.beam?GUN_AMMO:0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
+    slugMat:VW.gun&&v.cat==='air'?new T.MeshPhongMaterial({color:0x9aa1a8,specular:0xffffff,shininess:110,emissive:0x1e2226}):null,
+    trGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.36,.14,1,6).rotateX(Math.PI/2):null,trMat:new T.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
+    trCoreMat:new T.MeshBasicMaterial({color:0xffe9d6,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false})};
   {const mm=$('#minimap'),g=mm.getContext('2d'),img=g.createImageData(160,160);
     for(let y=0;y<160;y++)for(let x=0;x<160;x++){const gi=Math.min(n-1,Math.round(y*(n-1)/159))*n+Math.min(n-1,Math.round(x*(n-1)/159));
       const c=water[gi]?hex(mk==='tahoe'?0x2f8fd0:0x4f9a8a):groundColor(mk,elev[gi],nor.getY(gi),false,.5);
       const sh=water[gi]?1:clamp(.55+(-nor.getX(gi)*.6+nor.getY(gi)*.6-nor.getZ(gi)*.4)*.6,.4,1.25);
       const o=(y*160+x)*4;img.data[o]=c[0]*255*sh;img.data[o+1]=c[1]*255*sh;img.data[o+2]=c[2]*255*sh;img.data[o+3]=255}
-    M.mmBase=img;M.mmCtx=g;}
+    M.mmBase=img;M.mmCtx=g;mm.onclick=()=>{if(M&&M.v.cat==='air'){M.radMode=M.radMode==='map'?'radar':'map';sfx('tick')}};}
+  // round 7: the radar's picture of the ground, one pixel per map cell, in the terrain's own colors with hill shading
+  if(v.cat==='air'){const cv=document.createElement('canvas');cv.width=cv.height=n;const g2=cv.getContext('2d'),im=g2.createImageData(n,n);
+    for(let i=0;i<n*n;i++){const w=water[i]===1,sh=w?1:clamp(.55+(-nor.getX(i)*.6+nor.getY(i)*.6-nor.getZ(i)*.4)*.6,.4,1.25);
+      im.data[i*4]=w?24:cols[i*3]*255*sh;im.data[i*4+1]=w?84:cols[i*3+1]*255*sh;im.data[i*4+2]=w?140:cols[i*3+2]*255*sh;im.data[i*4+3]=255}
+    g2.putImageData(im,0,0);M.rdImg=cv}
   if(M.beam&&v.cat==='air'){M.beam2=M.beam.clone();M.beam2.visible=false;scene.add(M.beam2)}
   ckBuild();bindMissionInput();ckLook();turnCheck();
   window.addEventListener('resize',missionResize);
@@ -4838,7 +4992,7 @@ function ckCtl(dt,ix,iy,force){const K=M&&M.ck;if(!K||(M.cam!=='cockpit'&&!force
 // flying modes: Starfighter (the default) has a thin throttle that rests at full, with a BOOST button above it; Assisted and
 // Real pilot have the big throttle and no BOOST
 const MODE_NAME={casual:'STARFIGHTER',assisted:'ASSISTED',pro:'REAL PILOT'};
-const ctlHint=(v,FM)=>v.cat!=='air'?'Drag sideways to steer. Hold GAS to go, BRAKE to slow down or back up.':(S.assist||'casual')==='casual'?'Fly through the pink boxes and steer around giant obstacles. Drag sideways to turn, down to climb, up to dive. Tap FIRE for a burst. Keep the nose on a target for 3 seconds to lock on, then tap MISSILE. THROTTLE slows you down, BOOST speeds you up. Double tap a side to barrel roll. AUTOPILOT won\'t dodge obstacles.':FM&&FM.rotor?'Drag up to fly forward, sideways to turn. Throttle is up and down.':'Drag to steer. Pull down to raise the nose, push up to lower it, sideways rolls.'+(FM&&FM.ab?' Throttle up top for afterburner.':'')+' FIRE: wing guns, in bursts. MISSILE: heat seekers (keep the nose on a target 3 seconds to lock on).';
+const ctlHint=(v,FM)=>v.cat!=='air'?'Drag sideways to steer. Hold GAS to go, BRAKE to slow down or back up.':(S.assist||'casual')==='casual'?'Fly through the pink boxes and steer around giant obstacles. Drag sideways to turn, down to climb, up to dive. Tap FIRE for a burst. Missiles lock on by themselves: tap MISSILE when it says LOCKED. Fly through rings for ammo, missiles and cash. THROTTLE slows you down, BOOST speeds you up. Double tap a side to barrel roll. AUTOPILOT won\'t dodge obstacles.':FM&&FM.rotor?'Drag up to fly forward, sideways to turn. Throttle is up and down.':'Drag to steer. Pull down to raise the nose, push up to lower it, sideways rolls.'+(FM&&FM.ab?' Throttle up top for afterburner.':'')+' FIRE: wing guns, in bursts. MISSILE: heat seekers (they lock on by themselves to targets ahead). Rings reload ammo and missiles.';
 function apUI(){const b=$('#m-ap');if(!b) return;b.classList.toggle('on',!!S.autopilot);const t=b.querySelector('b');if(t) t.textContent=S.autopilot?'ON':'OFF'}
 function ctlModeUI(){if(!M) return;const star=(S.assist||'casual')==='casual',t=$('#m-thr'),b=$('#m-boost'),h=$('#m-hint'),ap=$('#m-ap'),c=$('#m-ctl');if(c) c.classList.toggle('star',star&&M.v.cat==='air');if(t) t.hidden=false;if(b) b.hidden=!star;if(ap) ap.hidden=!star;if(h) h.textContent=ctlHint(M.v,M.FM)}
 function bindMissionInput(){
@@ -4894,8 +5048,8 @@ function bindMissionInput(){
 }
 function advanceStop(missed){
   const st=M.stops[M.idx];st.beam.visible=false;if(st.ring) st.ring.visible=false;
-  if(!missed&&st.kind==='ring'){M.gates=(M.gates||0)+1;fxPing(new window.THREE.Vector3(st.x,st.y,st.z),0xffe27a,22);sfx('gate');M.score+=PTS.gate;const e=$('#m-score');if(e) e.textContent=M.score.toLocaleString();
-    const heal=Math.max(0,Math.min(12,100-M.P.hull));M.P.hull+=heal;if(!st.final) feed('CHECKPOINT!','+'+PTS.gate+(heal>=1?', repair +'+Math.round(heal):''),'good')}
+  if(!missed&&st.kind==='ring'){M.gates=(M.gates||0)+1;fxPing(new window.THREE.Vector3(st.x,st.y,st.z),0xffe27a,22);sfx('gate');const gv=flyBonus('gate',PTS.gate);
+    const heal=Math.max(0,Math.min(12,100-M.P.hull));M.P.hull+=heal;if(!st.final) feed('CHECKPOINT!','+'+(M.v.cat==='air'?money(gv):gv)+(heal>=1?', repair +'+Math.round(heal):''),'good')}
   if(st.final) return finishMission(true);
   M.idx++;const nx=M.stops[M.idx];nx.beam.visible=true;if(nx.ring) nx.ring.material=M.ringNext;
   if(missed) toast(`Missed that checkpoint. Keep going! Next: ${nx.final?'the Badlands outpost':'checkpoint '+(M.idx+1)} ${nx.name}`,'warn');
@@ -4907,8 +5061,7 @@ function takePhoto(){
   M.renderer.render(M.scene,M.camera);
   const c=document.createElement('canvas');c.width=128;c.height=88;c.getContext('2d').drawImage(M.renderer.domElement,0,0,c.width,c.height);
   const box=$('#m-photos');box.appendChild(c);while(box.children.length>4) box.firstChild.remove();
-  M.photos++;tg.alive=false;M.score+=PTS.camp;const e=$('#m-score');if(e) e.textContent=M.score.toLocaleString();
-  feed('PHOTO CAPTURED!','+'+PTS.camp,'good');
+  M.photos++;tg.alive=false;flyBonus('camp',PTS.camp,'PHOTO CAPTURED!');
   advanceStop();
 }
 function boom(pos){chunks(pos,0x9a6a3a,10,14,1.3,1)}
@@ -5016,7 +5169,7 @@ function flyStep(dt,ix,iy,k){
   if(P.y<gh+(M.low?2:4)){
     if(mode==='pro'&&!F.rotor){P.y=gh+4;P.hull=0;warn('EJECT! EJECT!',2);return}
     P.y=gh+(M.low?6:14);P.q.setFromEuler(new T.Euler(.45,P.yaw,0,'YXZ'));P.vy=Math.max(P.vy,2);P.sink=0;
-    if(M.t-M.lastBonk>1){M.lastBonk=M.t;M.bonks=(M.bonks||0)+1;P.hull-=(M.low?6:mode==='assisted'?30:18)*M.armMul;warn('BONK! PULL UP!')}
+    if(M.t-M.lastBonk>1){M.lastBonk=M.t;M.bonks=(M.bonks||0)+1;P.hull-=(M.low?6:mode==='assisted'?30:18)*M.armMul;warn('GROUND! PULL UP!')}
   } else if(fall>0&&(P.y-gh)/fall<(M.low?1.2:4)) warn('PULL UP! PULL UP!',.3);
   else if(!M.low&&P.y<gh+22) warn('TOO LOW!',.3);
 }
@@ -5024,26 +5177,27 @@ function flyStep(dt,ix,iy,k){
 function segHit(a,b,p,r){const ab=b.clone().sub(a),t=clamp(p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-6),0,1);return a.clone().addScaledVector(ab,t).distanceTo(p)<r}
 function hitAim(a,n0,how){const n=n0||((M.wpn.dmg||4)>=20?2:1);M.hitT=M.t;
   if(a.e) return foeHit(a.e,n,how);
-  if(a.t&&a.t.alive){a.t.hp-=n;spark(a.p,0xffd27a,5);sfx('tick');
+  if(a.t&&a.t.alive){a.t.hp-=n;spark(a.p,0xffc890,5);sfx('tick');
     if(a.t.hp<=0){a.t.alive=false;M.hits++;
       // the enemy outpost goes up in a chain of blasts and is left as flattened, smoking rubble
       if(a.t.hard){const T=window.THREE,p0=a.t.pos.clone();a.t.g.scale.y=.2;M.outpostDown=true;fxBlast(p0.clone(),2.8);
         [[13,-9,1.7],[-11,8,1.7],[6,14,1.4],[-14,-12,1.4]].forEach(([dx,dz,k],i)=>setTimeout(()=>{if(M) fxBlast(p0.clone().add(new T.Vector3(dx,0,dz)),k)},(i+1)*170));
-        score(PTS.outpost,p0,'OUTPOST DESTROYED!',true);feed('OUTPOST DESTROYED!','','good')}
+        M.tgtKO++;M.majorKO++;score(PTS.outpost,p0,'OUTPOST DESTROYED',true,M.v.cat==='air'?VAL.outpost:null)}
       else{a.t.g.visible=false;fxBlast(a.t.pos.clone(),2.2);score(PTS[a.t.kind]||300,a.t.pos,'TARGET DESTROYED!',true)}}
     else if(a.t.hard&&n>=4) feed('DIRECT HIT!',Math.round(100*a.t.hp/a.t.max)+'% left','good')}
 }
 function spark(pos,col,n){const T=window.THREE;const mt=new T.MeshBasicMaterial({color:col,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   for(let i=0;i<n;i++){const b=new T.Mesh(M.bitGeo,mt);b.scale.setScalar(.35);b.position.copy(pos);M.scene.add(b);M.bits.push({m:b,v:new T.Vector3(rnd(-25,25),rnd(-5,25),rnd(-25,25)),life:.45})}}
-function puff(pos,col,size,life,vy){if(M.puffs.length>220) return;const T=window.THREE;const m=new T.Mesh(M.puffGeo,new T.MeshBasicMaterial({color:col,transparent:true,opacity:.55,depthWrite:false}));
-  m.position.copy(pos);m.scale.setScalar(size);M.scene.add(m);M.puffs.push({m,life,max:life,size,vy:vy||0})}
+// a puff of smoke, dust or steam (round 7: a soft cloudy sprite instead of a gray ball)
+function puff(pos,col,size,life,vy){if(M.puffs.length>320) return;const T=window.THREE,m=new T.Sprite(new T.SpriteMaterial({map:fxTex(T).smoke,color:col,transparent:true,opacity:.6,depthWrite:false}));
+  m.material.rotation=Math.random()*6.283;m.position.copy(pos);m.scale.set(size*2.4,size*2.4,1);M.scene.add(m);M.puffs.push({m,life,max:life,size:size*2.4,vy:vy||0,rs:rnd(-.5,.5)})}
 function drawHUD(fwd,lead){
   const cv=$('#m-hudc');if(!cv) return;const W=M.root.clientWidth,H=M.root.clientHeight;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   const g=cv.getContext('2d');g.clearRect(0,0,W,H);
   const T=window.THREE,P=M.P,F=M.FM,C='#8dffc8';
   const bp=new T.Vector3(P.x,P.y,P.z).addScaledVector(fwd,400).project(M.camera),bx=(bp.x+1)/2*W,by=(1-bp.y)/2*H;
   const cr=$('#m-cross');if(cr){cr.style.left=bx+'px';cr.style.top=by+'px'}
-  drawLock(g,W,H);drawTgtHP(g,W,H);drawHeat(g,bx,by);drawHitMark(g,bx,by);
+  drawMarks(g,W,H);drawLock(g,W,H);drawTgtHP(g,W,H);drawHeat(g,bx,by);drawAmmo(g,bx,by);drawHitMark(g,bx,by);
   if(M.v.cat==='air'&&M.cam!=='cockpit'){const a=clamp(((P.speed||0)-70)/260,0,.35)+(P.boostK||0)*.4;if(a>.04){g.save();g.strokeStyle=`rgba(255,255,255,${a.toFixed(2)})`;g.lineWidth=2;const R=Math.max(W,H);
     for(let i=0;i<18;i++){const an=Math.random()*Math.PI*2,r0=R*(.32+Math.random()*.3),r1=r0+30+Math.random()*80*(1+(P.boostK||0));g.beginPath();g.moveTo(bx+Math.cos(an)*r0,by+Math.sin(an)*r0);g.lineTo(bx+Math.cos(an)*r1,by+Math.sin(an)*r1);g.stroke()}g.restore()}}
   g.strokeStyle=C;g.fillStyle=C;g.lineWidth=1.6;g.font='700 13px ui-monospace,Menlo,monospace';g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=1.5;
@@ -5169,10 +5323,10 @@ function missionLoop(now){
   const air=v.cat==='air',dyS=air?Math.abs(st.y-P.y):0,near=air?100:60,bull=air?40:28;
   if(st.kind==='ring'){
     st.ring.rotation.y=Math.atan2(P.x-st.x,P.z-st.z);
-    if(Math.hypot(dist,dyS)<near){if(dist<bull&&dyS<48){M.bulls=(M.bulls||0)+1;gain(PTS.bull,new T.Vector3(st.x,st.y,st.z),'BULLSEYE! +'+PTS.bull)}return advanceStop()}
+    if(Math.hypot(dist,dyS)<near){if(dist<bull&&dyS<48){M.bulls=(M.bulls||0)+1;flyBonus('bull',PTS.bull,'BULLSEYE!')}return advanceStop()}
   } else if(st.kind==='targets'){
     // on the ground you can also smash straight through the outpost's road block
-    if(!air) st.targets.forEach(t=>{if(t.alive&&t.kind==='block'&&Math.hypot(t.pos.x-P.x,t.pos.z-P.z)<8){t.alive=false;t.g.visible=false;M.hits++;fxBlast(t.pos.clone(),1.6);score(Math.round(PTS.block*.5),t.pos,'SMASH!');hurt(4,'CRASH!');P.speed*=.4}});
+    if(!air) st.targets.forEach(t=>{if(t.alive&&t.kind==='block'&&Math.hypot(t.pos.x-P.x,t.pos.z-P.z)<8){t.alive=false;t.g.visible=false;M.hits++;fxBlast(t.pos.clone(),1.6);score(Math.round(PTS.block*.5),t.pos,'ROAD BLOCK');hurt(4,'YOU HIT THE ROAD BLOCK');P.speed*=.4}});
     else outpostStep(dt,st);
     // planes: once the outpost is down, its explosions play out for a moment before the mission ends
     if(st.targets.every(t=>!t.alive)){if(!air||(M.winT=(M.winT||0)+dt)>1.4) return advanceStop()}
@@ -5200,14 +5354,17 @@ function missionLoop(now){
   // lane rings and road gems: fly or drive through them for points
   if(air){const L=M.lane;let ch=false;while(M.lri<L.length){const r=L[M.lri],ex=P.x-r.x,ey=P.y-r.y,ez=P.z-r.z,cp=Math.cos(r.pitch),sp=Math.sin(r.pitch),along=ex*r.dx*cp+ey*sp+ez*r.dz*cp;if(along<0) break;
       const lat=ex*r.dz-ez*r.dx,ver=-ex*r.dx*sp+ey*cp-ez*r.dz*sp;ch=true;M.lri++;
-      if(Math.abs(lat)<M.gw/2+4&&Math.abs(ver)<M.gh/2+4){laneHide(r);M.laneGot=(M.laneGot||0)+1;M.gateRun++;M.score+=PTS.box;const se=$('#m-score');if(se) se.textContent=M.score.toLocaleString();sfx('token');
-        if(M.gateRun%10===0){M.score+=200;feed('PERFECT LINE!','10 boxes in a row +200','good');sfx('gate')}}else M.gateRun=0}
+      if(Math.abs(lat)<M.gw/2+4&&Math.abs(ver)<M.gh/2+4){laneHide(r);M.laneGot=(M.laneGot||0)+1;M.gateRun++;flyBonus('box',PTS.box);sfx('token');
+        if(M.gateRun%10===0){flyBonus('line',200,'PERFECT LINE!','10 boxes in a row');sfx('gate')}}else M.gateRun=0}
     if(ch) laneTint()}
   else{const L=M.lane;while(M.lri<L.length){const r=L[M.lri],ex=P.x-r.x,ey=P.y-r.y,ez=P.z-r.z,along=ex*r.dx+ez*r.dz,dd=v.cat==='ground'?Math.hypot(ex,ez):Math.hypot(ex,ey,ez),rad=v.cat==='ground'?5.5:air?21*M.ringK:13;
       if(dd<rad){laneHide(r);M.laneGot=(M.laneGot||0)+1;const rp=new T.Vector3(r.x,r.y,r.z);if(v.cat==='ground'){gain(PTS.token,rp);sfx('token')}else{gain(PTS.ring,rp);fxPing(rp,0xcffcff,air?15*M.ringK:9);sfx('ring')}M.lri++}
       else if(along>(v.cat==='ground'?6:18)) M.lri++;else break}}
-  // bad guys show up a few seconds ahead of you as you go
-  {const act=air?Math.max(650,M.cruise*9):v.cat==='sea'?560:380;while(M.encI<M.enc.length&&M.prog+act>=M.enc[M.encI].s) foeSpawn(M.enc[M.encI++])}
+  // pickup rings (round 7): fly through one to grab it; one you fly past fades away
+  if(air&&M.pick.length) pickStep(dt);
+  if(M.loot.length) lootStep(dt);
+  // bad guys show up a few seconds ahead of you as you go (round 7: before they come into radar range)
+  {const act=air?Math.max(M.radR*1.15,M.cruise*10):v.cat==='sea'?560:380;while(M.encI<M.enc.length&&M.prog+act>=M.enc[M.encI].s) foeSpawn(M.enc[M.encI++])}
   foeStep(dt,fwd);fxStep(dt);
   // aim assist: things you can shoot right now
   const aimables=[];
@@ -5230,8 +5387,8 @@ function missionLoop(now){
     M.burstGap=Math.max(0,M.burstGap-dt);if(M.burstT>0){M.burstT=Math.max(0,M.burstT-dt);if(M.burstT===0) M.burstGap=GUN_GAP}
     if(M.hot) M.burstT=0;else if(M.burstT===0&&(M.fireQ||held)&&M.burstGap<=0){M.fireQ=false;M.burstT=GUN_BURST;M.bursts=(M.bursts||0)+1}
     trig=M.burstT>0}
-  if(air){if(trig&&!M.hot){M.heat=Math.min(1,M.heat+dt/GUN_HEAT_T);if(M.heat>=1){M.hot=true;M.hotN=(M.hotN||0)+1;M.burstT=0;M.fireQ=false;warn('GUNS OVERHEATED! LET THEM COOL',GUN_COOL_T*.8);sfx('hot')}}
-    else if(M.hot||!held){M.heat=Math.max(0,M.heat-dt/GUN_COOL_T);if(M.hot&&M.heat<=0){M.hot=false;sfx('cool')}}
+  if(air){const dry=M.ammoMax&&M.ammo<=0;if(trig&&!M.hot&&!dry){M.heat=Math.min(1,M.heat+dt/GUN_HEAT_T);if(M.heat>=1){M.hot=true;M.hotN=(M.hotN||0)+1;M.burstT=0;M.fireQ=false;warn('GUNS OVERHEATED! LET THEM COOL',GUN_COOL_T*.8);sfx('hot')}}
+    else if(M.hot||!held||dry){M.heat=Math.max(0,M.heat-dt/GUN_COOL_T);if(M.hot&&M.heat<=0){M.hot=false;sfx('cool')}}
     heatUI()}
   if(trig&&!(air&&M.hot)){
     if(W.beam){// in Starfighter mode the beam swings onto whatever you're locked on to (planes fire one from each wing)
@@ -5240,14 +5397,19 @@ function missionLoop(now){
       const end=me.clone().addScaledVector(bd,reach),show=(b,from)=>{const d=end.clone().sub(from),L=d.length()||1;b.visible=true;b.position.copy(from);b.scale.set(1,1,L);b.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),d.divideScalar(L))};
       if(twin&&M.beam2){show(M.beam,gunAt(0));show(M.beam2,gunAt(1))}else show(M.beam,muzzle);
       if(hitA&&M.fireCd<=0){M.fireCd=W.rate;hitAim(hitA)}}
+    else if(M.fireCd<=0&&M.ammoMax&&M.ammo<=0){M.fireCd=.3;sfx('tick');if(M.t-(M.dryT||-9)>2.5){M.dryT=M.t;warn('OUT OF AMMO! FLY THROUGH AN AMMO RING',1.6)}}
     else if(M.fireCd<=0){
-      // the wings take turns at a steady clip you can count (rockets and railgun slugs keep their own slower pace). Real guns
-      // (gun:true) fire plain gray metal rounds with a glowing tracer every third round, a puff of gun smoke at the muzzle,
-      // and a sharp crack instead of a zap
+      // the wings take turns at a fast, steady clip (rockets and railgun slugs keep their own slower pace). Real guns (gun:true)
+      // fire plain gray metal rounds with a short hot tracer every third round, a puff of gun smoke at the muzzle and a sharp
+      // crack. Round 7: planes count their rounds (GUN_AMMO to start), and the rounds fly GUN_FAST times as fast
       M.fireCd=twin?(W.rocket||W.pierce?clamp(W.rate/2,.035,1):gunCadence(W)*rnd(.94,1.06)):W.rate;
-      const slug=!!M.slugMat&&M.shotN++%GUN_TRACER!==0,s=new T.Mesh(slug?M.slugGeo:M.shotGeo,slug?M.slugMat:M.shotMat);s.position.copy(muzzle);M.scene.add(s);sfx(W.gun||twin&&!W.rocket?'gun':'pew');
-      const mvW=W.mv/4,aim=twin?me.clone().addScaledVector(fwd,GUN_CROSS).sub(muzzle).normalize():fwd,sv=W.rocket?aim.clone().multiplyScalar(mvW*.25).add(ownV):aim.clone().multiplyScalar(mvW).add(ownV);
-      M.shots.push({m:s,v:sv,life:Math.min(3.5,800/mvW)+(W.rocket?1.5:0),mvW,rocket:!!W.rocket,slug,puffT:0,hit:new Set()});
+      if(M.ammoMax){M.ammo--;M.ammoUsed=(M.ammoUsed||0)+1;if(M.ammo===100){feed('AMMO LOW','100 rounds left','bad');sfx('tick')}ammoUI()}
+      const slug=!!M.slugMat&&M.shotN++%GUN_TRACER!==0,tr=!slug&&!!M.trGeo;let s;
+      if(tr){s=new T.Mesh(M.trGeo,M.trMat);const core=new T.Mesh(M.trGeo,M.trCoreMat);core.scale.set(.42,.42,.55);core.position.z=.22;s.add(core)}
+      else s=new T.Mesh(slug?M.slugGeo:M.shotGeo,slug?M.slugMat:M.shotMat);
+      s.position.copy(muzzle);M.scene.add(s);sfx(W.gun||twin&&!W.rocket?'gun':'pew');
+      const mvW=W.mv/4*(W.gun&&air?GUN_FAST:1),aim=twin?me.clone().addScaledVector(fwd,GUN_CROSS).sub(muzzle).normalize():fwd,sv=W.rocket?aim.clone().multiplyScalar(mvW*.25).add(ownV):aim.clone().multiplyScalar(mvW).add(ownV);
+      M.shots.push({m:s,v:sv,life:Math.min(3.5,800/mvW)+(W.rocket?1.5:0),mvW,rocket:!!W.rocket,slug,tr,puffT:0,hit:new Set()});
       if(slug&&M.shotN%2===0) puff(muzzle.clone().addScaledVector(fwd,2),0xc9ccd0,.55,.35,1.2);
       M.flash=.05;M.flashMesh.position.copy(muzzle).addScaledVector(fwd,1.5);M.flashMesh.scale.setScalar(W.rocket?2:twin?rnd(.28,.42):rnd(.7,1.2));
       if(twin) M.gunSide^=1;
@@ -5261,7 +5423,9 @@ function missionLoop(now){
     if(s.rocket){const sp=s.v.length(),tgt=Math.min(s.mvW,sp+s.mvW*1.8*dt);s.v.multiplyScalar(tgt/Math.max(sp,1e-3));s.puffT-=dt;if(s.puffT<=0){s.puffT=.03;puff(s.m.position,0xd8dde2,1.2,1.1,2)}}
     else s.v.y-=GW*dt;
     const a0=s.m.position.clone();s.m.position.addScaledVector(s.v,dt);
-    const len=s.v.length();s.m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),s.v.clone().divideScalar(len||1));if(!s.rocket) s.m.scale.set(1,1,s.slug?clamp(len*.028,1.4,8):clamp(len*.045,2,16));
+    const len=s.v.length();s.m.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),s.v.clone().divideScalar(len||1));
+    // tracers stay short (separate rounds, not a line of light) and get a little fatter with distance so you can still see them far out
+    if(s.tr){const wd=Math.max(1,s.m.position.distanceTo(M.camera.position)/80);s.m.scale.set(wd,wd,clamp(len*.012,4.5,8)*(.8+.2*wd))}else if(!s.rocket) s.m.scale.set(1,1,s.slug?2.2:clamp(len*.045,2,16));
     for(const a of aimables){
       if(s.life<=0) break;if(s.hit.has(a)) continue;
       if(segHit(a0,s.m.position,a.p,a.r)){
@@ -5275,24 +5439,25 @@ function missionLoop(now){
     if(s.life<=0) M.scene.remove(s.m);
   }
   M.shots=M.shots.filter(s=>s.life>0);
-  for(const f of M.puffs){f.life-=dt;f.m.position.y+=f.vy*dt;const k2=1-f.life/f.max,sz=f.size*(1+k2*2.5);f.m.scale.setScalar(sz);f.m.material.opacity=.55*(1-k2)*clamp((f.m.position.distanceTo(M.camera.position)-sz-3)/22,0,1);if(f.life<=0){M.scene.remove(f.m);f.m.material.dispose()}}
+  for(const f of M.puffs){f.life-=dt;f.m.position.y+=f.vy*dt;const k2=1-f.life/f.max,sz=f.size*(1+k2*2.2);f.m.scale.set(sz,sz,1);f.m.material.rotation+=(f.rs||0)*dt;f.m.material.opacity=.6*(1-k2)*clamp((f.m.position.distanceTo(M.camera.position)-sz*.4-3)/22,0,1);if(f.life<=0){M.scene.remove(f.m);f.m.material.dispose()}}
   M.puffs=M.puffs.filter(f=>f.life>0);
   if(air) mslStep(dt,aimables,fwd,me);
   // lead marker: where the target will be when your rounds get there (gravity drop included)
   if(M.armed&&!W.beam&&assist!=='casual'){let best=null,bd=1e9;
     for(const a of aimables){const to=a.p.clone().sub(me),L=to.length();if(L<800&&to.normalize().dot(fwd)>.8&&L<bd){bd=L;best=a}}
-    if(best){const mvW=W.rocket?W.mv/4*.8:W.mv/4,t=bd/(mvW+Math.max(P.speed,0)*.5);lead=best.p.clone();if(best.e&&best.e.vel) lead.addScaledVector(best.e.vel,t*M.cruise*.8);if(!W.rocket) lead.y+=.5*GW*t*t}}
+    if(best){const mvW=W.rocket?W.mv/4*.8:W.mv/4*(W.gun&&air?GUN_FAST:1),t=bd/(mvW+Math.max(P.speed,0)*.5);lead=best.p.clone();if(best.e&&best.e.vel) lead.addScaledVector(best.e.vel,t*M.cruise*.8);if(!W.rocket) lead.y+=.5*GW*t*t}}
   for(const b of M.bits){b.life-=dt;b.v.y-=30*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;if(b.life<=0) M.scene.remove(b.m)}
   M.bits=M.bits.filter(b=>b.life>0);
-  // LOCK-ON. Planes (November 17 playtest): keep the nose on something up to a mile or a mile and a half out and the targeting
-  // reticle appears on it (the initial lock), then it builds to a full lock over MSL_LOCK_T seconds, with seeker beeps that
-  // speed up. It sticks to that target while the nose stays roughly on it, and lets go if you turn away for more than half a
-  // second. Planes only lock on to things a heat seeker can chase (not the supply balloons). Cars and boats lock on in a blink
+  // LOCK-ON. Planes (round 7, J and Phoenix: automatic, and from further out): the radar picks a target up to two or two and
+  // a half miles out anywhere within about 40 degrees of the nose (big targets first), the targeting reticle appears on it,
+  // and it builds to a full lock over MSL_LOCK_T seconds with seeker beeps that speed up. It holds that target while it stays
+  // within about 60 degrees, and lets go if it drifts further for more than half a second. Planes only lock on to things a
+  // heat seeker can chase (not supply balloons or crates). Cars and boats lock on in a blink
   {const range=air?M.lockR:460,need=air?M.lockNeed:.35;let cur=null;
     if(M.lockK){cur=aimables.find(a=>aimKey(a)===M.lockK)||null;
-      if(cur){const to=cur.p.clone().sub(me),L=to.length()||1;if(L>range*1.15||to.dot(fwd)/L<.86){M.lockOut=(M.lockOut||0)+dt;if(M.lockOut>.5) cur=null}else M.lockOut=0}}
+      if(cur){const to=cur.p.clone().sub(me),L=to.length()||1;if(L>range*1.15||to.dot(fwd)/L<(air?MSL_HOLD_CONE:.86)){M.lockOut=(M.lockOut||0)+dt;if(M.lockOut>.5) cur=null}else M.lockOut=0}}
     if(cur) M.lockT=(M.lockT||0)+dt;
-    else{let best=null,bs=1e9;for(const a of aimables){if(air&&!aimHot(a)) continue;const to=a.p.clone().sub(me),L=to.length();if(L<1||L>range) continue;const c=to.dot(fwd)/L;if(c<(air?.96:.94)) continue;const sc=(1-c)*12+L/range;if(sc<bs){bs=sc;best=a}}
+    else{let best=null,bs=1e9;for(const a of aimables){if(air&&!aimHot(a)) continue;const to=a.p.clone().sub(me),L=to.length();if(L<1||L>range) continue;const c=to.dot(fwd)/L;if(c<(air?MSL_LOCK_CONE:.94)) continue;const sc=((1-c)*(air?4:12)+L/range)*(air&&aimBig(a)?.7:1);if(sc<bs){bs=sc;best=a}}
       cur=best;M.lockK=best?aimKey(best):null;M.lockT=0;M.lockOut=0;if(best&&air){sfx('seek');M.seekBeep=.42}}
     M.lockP=cur?cur.p:null;M.lockA=cur;M.lockU=cur?clamp(M.lockT/need,0,1):0;lock=!!cur&&M.lockU>=1;
     const hl=lock&&aimHot(cur);if(hl&&!M.lockOn&&air) sfx('lock');M.lockOn=hl;
@@ -5304,15 +5469,21 @@ function missionLoop(now){
   M.renderer.render(M.scene,M.camera);
 }
 // ---------- planes: gun heat and heat-seeking missiles ----------
-// the missile you see flying: white body, red nose, dark fins and a bright flame, about 3.6 map units long (nose toward -z).
+// the missile you see flying (round 7, J and Phoenix: a more realistic rocket): a slim off-white body with a yellow warhead
+// band and a brown motor band, a gray seeker head with a dark glass dome, four small canards up front, four swept tail fins,
+// a dark nozzle and an exhaust flame (a white-hot core inside an orange plume), about 4.7 map units long (nose toward -z).
 // The flame is the last child, so clones can find it
-function mslMesh(T){const g=new T.Group(),w=new T.MeshBasicMaterial({color:0xf2f4f6}),d=new T.MeshBasicMaterial({color:0x2b3036}),r=new T.MeshBasicMaterial({color:0xff4d5e});
-  const b=new T.Mesh(new T.CylinderGeometry(.2,.2,2.2,10),w);b.rotation.x=Math.PI/2;g.add(b);
-  const n=new T.Mesh(new T.ConeGeometry(.2,.5,10),r);n.rotation.x=-Math.PI/2;n.position.z=-1.35;g.add(n);
-  for(let i=0;i<4;i++){const f=new T.Mesh(new T.BoxGeometry(.04,.55,.5),d);f.position.z=.85;f.rotation.z=i*Math.PI/2;f.translateY(.28);g.add(f)}
-  const fl=new T.Mesh(new T.SphereGeometry(.42,10,8),new T.MeshBasicMaterial({color:0xffc04a,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}));fl.scale.set(1,1,2.2);fl.position.z=1.7;fl.visible=false;g.add(fl);g.scale.setScalar(1.4);
+function mslMesh(T){const g=new T.Group(),L=(c,o)=>new T.MeshPhongMaterial(Object.assign({color:c,shininess:60,specular:0x555555},o||{})),
+    body=L(0xe9ebee),gray=L(0xaab0b7),dark=L(0x2b3036),glass=L(0x1d2a33,{shininess:120,specular:0xffffff});
+  const cyl=(r0,r1,len,mat,z)=>{const m=new T.Mesh(new T.CylinderGeometry(r0,r1,len,12),mat);m.rotation.x=Math.PI/2;m.position.z=z;g.add(m);return m};
+  cyl(.13,.13,2.6,body,0);cyl(.136,.136,.13,L(0xd9a11e),-.86);cyl(.136,.136,.13,L(0x7a5532),.18);cyl(.13,.065,.42,gray,-1.51);cyl(.1,.12,.18,dark,1.39);
+  {const d=new T.Mesh(new T.SphereGeometry(.068,10,8),glass);d.position.z=-1.72;g.add(d)}
+  const fins=(w,h,z,mat)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,f=new T.Mesh(new T.BoxGeometry(.025,h,w),mat);f.position.set(Math.cos(a)*(.13+h/2),Math.sin(a)*(.13+h/2),z);f.rotation.z=a-Math.PI/2;g.add(f)}};
+  fins(.28,.2,-1.05,gray);fins(.5,.34,1.04,gray);
+  const fl=new T.Group(),plume=(r,len,c,op)=>{const m=new T.Mesh(new T.ConeGeometry(r,len,10),new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=Math.PI/2;m.position.z=len/2;fl.add(m)};
+  plume(.2,1.1,0xff7a2a,.8);plume(.1,.62,0xfff2dc,1);fl.position.z=1.48;fl.visible=false;g.add(fl);g.scale.setScalar(1.4);
   return g}
-const aimLive=a=>a.e?a.e.state==='live':a.t?!!a.t.alive:false,aimKey=a=>a.e||a.t,aimHot=a=>!(a.e&&a.e.kind==='balloon');
+const aimLive=a=>a.e?a.e.state==='live':a.t?!!a.t.alive:false,aimKey=a=>a.e||a.t,aimHot=a=>!(a.e&&(a.e.kind==='balloon'||a.e.kind==='crate'));
 // the seeker: the closest bad guy inside its cone, counting ones straight ahead as closer. It's a heat seeker, so it
 // looks for engines: it skips the supply balloons
 function mslSeek(p,dir,aimables,cone,range){let best=null,bs=1e9;for(const a of aimables){if(!aimLive(a)||!aimHot(a)) continue;const to=a.p.clone().sub(p),L=to.length();if(L<1||L>range) continue;const c=to.dot(dir)/L;if(c<cone) continue;const sc=L*(2-c);if(sc<bs){bs=sc;best=a}}return best}
@@ -5338,7 +5509,7 @@ function mslStep(dt,aimables,fwd,me){const T=window.THREE,nz=new T.Vector3(0,0,-
       {const ah=Math.max(sp,60)*.25,q=s.p.clone().addScaledVector(dir,ah),gy=Math.max(M.heightAt(q.x,q.z),M.heightAt((q.x+s.p.x)/2,(q.z+s.p.z)/2)),clr=q.y-gy;
         if(clr<7&&!(s.tgt&&s.tgt.p.distanceTo(s.p)<60)){dir.y+=clamp((7-clr)/18,0,.7);dir.normalize()}}
       s.v.copy(dir).multiplyScalar(Math.min(s.vmax,sp+420*dt));
-      s.puffT-=dt;if(s.puffT<=0&&s.t>.5){s.puffT=.04;puff(s.p.clone().addScaledVector(dir,-2.4),0xe8ecef,1,.8,1.2)}
+      s.puffT-=dt;if(s.puffT<=0&&s.t>.22){s.puffT=.03;puff(s.p.clone().addScaledVector(dir,-3),0xeef0f2,1.1,1.7,.6)}
       fl.visible=true;fl.scale.set(1.25,1.25,2+Math.random()*1.1)}
     const a0=s.p.clone();s.p.addScaledVector(s.v,dt);s.m.position.copy(s.p);s.m.quaternion.setFromUnitVectors(nz,s.v.clone().normalize());
     let hit=null;for(const a of aimables){if(aimLive(a)&&segHit(a0,s.p,a.p,a.r+3)){hit=a;break}}
@@ -5352,9 +5523,94 @@ function mslBoom(s,hit,aimables){s.dead=true;M.scene.remove(s.m);fxBlast(s.p.clo
 function heatUI(){const h=Math.round(M.heat*40)/40;if(h===M.heatShown&&M.hot===M.hotShown) return;M.heatShown=h;M.hotShown=M.hot;
   const r=$('#m-heat'),f=$('#m-fire'),l=$('#m-firel');
   if(r){r.style.setProperty('--hp',Math.round(h*100)+'%');r.style.setProperty('--hc',M.hot?'#ff3b30':h>.7?'#ff7a2a':'#ffd27a')}
-  if(f) f.classList.toggle('hot',!!M.hot);if(l) l.textContent=M.hot?'HOT!':'FIRE'}
+  if(f) f.classList.toggle('hot',!!M.hot);if(l) l.textContent=M.hot?'HOT!':M.ammoMax&&M.ammo<=0?'EMPTY':'FIRE'}
 function mslUI(){const k=M.msl+'|'+(M.lockOn&&M.msl>0?1:0);if(k===M.mslShown) return;M.mslShown=k;const b=$('#m-msl'),n=$('#m-msln');if(n) n.textContent=M.msl;
   if(b){b.classList.toggle('empty',M.msl<=0);b.classList.toggle('ready',!!M.lockOn&&M.msl>0)}}
+// ---------- round 7 (J and Phoenix): the ammo counter, the radar, target markers and pickup rings ----------
+// big targets: worth $10,000 each at the end of a flight, and the lock-on goes for them first
+const MAJOR=new Set(['bunker','jet','recon','heli','sam']),aimBig=a=>!!(a.t&&a.t.hard)||!!(a.e&&MAJOR.has(a.e.kind));
+const PICK={ammo:{col:0xffa040,css:'#ffb347',name:'AMMO'},msl:{col:0x58d8ff,css:'#7ff0f3',name:'MISSILES'},star:{col:0xffd23a,css:'#ffe27a',name:'STAR'}},STAR_CASH=2500;
+// rounds left on the FIRE button: orange when it's down to 100, gray and EMPTY at none
+function ammoUI(){if(!M.ammoMax) return;const k=M.ammo+'|'+(M.hot?1:0);if(k===M.ammoShown) return;M.ammoShown=k;const a=$('#m-ammo'),f=$('#m-fire'),l=$('#m-firel');
+  if(a) a.textContent=M.ammo;if(f){f.classList.toggle('low',M.ammo>0&&M.ammo<=100);f.classList.toggle('empty',M.ammo<=0)}if(l&&!M.hot) l.textContent=M.ammo<=0?'EMPTY':'FIRE'}
+// ...and under the right side of the gunsight: green, orange when low, a blinking NO AMMO when it's out
+function drawAmmo(g,x,y){if(!M.ammoMax) return;const lo=M.ammo<=100,e=M.ammo<=0;if(e&&Math.floor(M.t*4)%2) return;
+  g.save();g.font='700 12px ui-monospace,Menlo,monospace';g.textAlign='left';g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=2;g.fillStyle=e?'#ff4d5e':lo?'#ffb347':'#8dffc8';
+  g.fillText(e?'NO AMMO':'AMMO '+M.ammo+'/'+M.ammoMax,x+36,y+40);g.restore()}
+// a small red box on each bad guy the radar can see, so you can spot them while they're still far off (big targets get a
+// bigger box; the one you're locking on to has the reticle instead)
+function drawMarks(g,W,H){if(M.v.cat!=='air') return;const cam=M.camera.position;g.save();g.lineWidth=1.5;g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=2;
+  for(const e of M.foes){if(e.state!=='live'||e.kind==='crate'||(M.lockA&&M.lockA.e===e)) continue;const d=e.p.distanceTo(cam);if(d<140||d>M.radR) continue;
+    const q=e.p.clone().project(M.camera);if(q.z>=1||Math.abs(q.x)>1||Math.abs(q.y)>1) continue;const x=(q.x+1)/2*W,y=(1-q.y)/2*H,s=MAJOR.has(e.kind)?7:5;
+    g.strokeStyle=`rgba(255,77,94,${clamp(1.4-d/M.radR,.45,.9).toFixed(2)})`;g.strokeRect(x-s,y-s,s*2,s*2)}
+  g.restore()}
+// the RADAR (top right; J and Phoenix: longer range, so targets show up sooner): heading up with you in the middle, out to
+// M.radR (three miles, four for fast jets), with a ring every mile and a sweep. It shows the course ahead, the next checkpoint
+// (an arrow on the rim when it's further out), the pickup rings, and the bad guys: red squares on the ground, red triangles in
+// the air, bigger for big targets, a pulsing red diamond for the enemy outpost and a ring on the one you're locking on to.
+// Tap it to switch to the whole map and back
+function drawRadar(g){const P=M.P,W=160,c=80,R=74,k=R/M.radR,cs=Math.cos(P.yaw),sn=Math.sin(P.yaw);
+  const at=(x,z)=>{const dx=(x-P.x)*k,dz=(z-P.z)*k;return [c+dx*cs-dz*sn,c+dx*sn+dz*cs]},inR=(x,y)=>Math.hypot(x-c,y-c)<=R;
+  g.save();g.fillStyle='#04140d';g.fillRect(0,0,W,W);g.beginPath();g.arc(c,c,R+2,0,Math.PI*2);g.clip();
+  if(M.rdImg){const im=M.rdImg,s=k*M.size/im.width;g.save();g.globalAlpha=.6;g.translate(c,c);g.rotate(P.yaw);g.scale(s,s);g.drawImage(im,-(P.x/M.size+.5)*im.width,-(P.z/M.size+.5)*im.height);g.restore()}
+  g.fillStyle='rgba(0,40,24,.35)';g.fillRect(0,0,W,W);
+  g.strokeStyle='rgba(125,255,170,.35)';g.lineWidth=1;for(let mi=1;mi*MILE<M.radR-4;mi++){g.beginPath();g.arc(c,c,mi*MILE*k,0,Math.PI*2);g.stroke()}
+  g.strokeStyle='rgba(125,255,170,.16)';g.beginPath();g.moveTo(c,c-R);g.lineTo(c,c+R);g.moveTo(c-R,c);g.lineTo(c+R,c);g.stroke();
+  const sw=(M.t*2.4)%(Math.PI*2);for(let i=0;i<10;i++){g.beginPath();g.moveTo(c,c);g.arc(c,c,R,sw-(i+1)*.06,sw-i*.06);g.closePath();g.fillStyle=`rgba(125,255,170,${(.15*(1-i/10)).toFixed(3)})`;g.fill()}
+  {const cp=M.course.pts;g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;g.setLineDash([3,3]);g.beginPath();let on=false;
+    for(let i=0;i<cp.length;i+=2){const q=cp[i];if(Math.abs(q.s-(M.prog||0))>M.radR*1.6){on=false;continue}const [x,y]=at(q.x,q.z);if(on) g.lineTo(x,y);else g.moveTo(x,y);on=true}g.stroke();g.setLineDash([])}
+  for(const r of M.pick||[]){if(r.got||r.gone) continue;const [x,y]=at(r.x,r.z);if(!inR(x,y)) continue;g.fillStyle=PICK[r.kind].css;g.beginPath();g.moveTo(x,y-4);g.lineTo(x+4,y);g.lineTo(x,y+4);g.lineTo(x-4,y);g.closePath();g.fill()}
+  {const st=M.stops[M.idx];if(st){let [x,y]=at(st.x,st.z);const d=Math.hypot(x-c,y-c),hard=st.targets.some(t=>t.hard&&t.alive);
+    if(d>R-6){const u=(R-6)/d;x=c+(x-c)*u;y=c+(y-c)*u;g.save();g.translate(x,y);g.rotate(Math.atan2(y-c,x-c));g.fillStyle=hard?'#ff4d5e':'#ffe27a';g.beginPath();g.moveTo(6,0);g.lineTo(-4,-5);g.lineTo(-4,5);g.closePath();g.fill();g.restore()}
+    else if(hard){const p=.65+.35*Math.sin(M.t*6);g.fillStyle='#ff4d5e';g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();g.moveTo(x,y-8*p);g.lineTo(x+8*p,y);g.lineTo(x,y+8*p);g.lineTo(x-8*p,y);g.closePath();g.fill();g.stroke()}
+    else{g.strokeStyle='#ffe27a';g.lineWidth=2;g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.stroke()}}}
+  for(const e of M.foes){if(e.state!=='live'||e.kind==='crate') continue;const [x,y]=at(e.p.x,e.p.z);if(!inR(x,y)) continue;
+    const big=MAJOR.has(e.kind),fly=e.kind==='drone'||e.kind==='jet'||e.kind==='recon'||e.kind==='balloon',r=big?3.6:2.4;g.fillStyle='#ff4d5e';
+    if(fly){g.beginPath();g.moveTo(x,y-r-1);g.lineTo(x+r,y+r);g.lineTo(x-r,y+r);g.closePath();g.fill()}else g.fillRect(x-r,y-r,r*2,r*2);
+    if(M.lockA&&M.lockA.e===e){g.strokeStyle=M.lockU>=1?'#ff4d5e':'#ffe27a';g.lineWidth=1.5;g.beginPath();g.arc(x,y,r+4,0,Math.PI*2);g.stroke()}}
+  g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=1.5;g.beginPath();g.moveTo(c,c-8);g.lineTo(c+5.5,c+6);g.lineTo(c,c+3);g.lineTo(c-5.5,c+6);g.closePath();g.fill();g.stroke();
+  g.restore();g.beginPath();g.arc(c,c,R+1,0,Math.PI*2);g.strokeStyle='rgba(125,255,170,.6)';g.lineWidth=2;g.stroke();
+  g.font='700 12px ui-monospace,Menlo,monospace';g.fillStyle='rgba(170,255,200,.95)';g.textAlign='left';g.fillText(Math.round(M.radR/MILE)+' MI',4,14)}
+// a pickup ring's icon: three rounds of ammo, a missile, or a gold star, on a dark disc so it reads against the sky
+function pickTex(T,kind,cache){if(cache[kind]) return cache[kind];const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.translate(64,64);
+  g.fillStyle='rgba(8,12,16,.55)';g.beginPath();g.arc(0,0,52,0,Math.PI*2);g.fill();
+  if(kind==='ammo'){for(const x of [-22,0,22]){g.fillStyle='#d9a441';g.fillRect(x-8,-8,16,40);g.fillStyle='#b5651d';g.beginPath();g.moveTo(x-8,-8);g.quadraticCurveTo(x-8,-34,x,-40);g.quadraticCurveTo(x+8,-34,x+8,-8);g.closePath();g.fill();
+      g.fillStyle='#8a6a2a';g.fillRect(x-8,26,16,6);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-5,-6,4,30)}}
+  else if(kind==='msl'){g.rotate(-Math.PI/4);g.fillStyle='#eef0f2';g.fillRect(-36,-6,62,12);g.fillStyle='#9aa1a8';g.beginPath();g.moveTo(26,-6);g.lineTo(42,0);g.lineTo(26,6);g.closePath();g.fill();
+    g.fillStyle='#d9a11e';g.fillRect(14,-6,5,12);g.fillStyle='#9aa1a8';for(const sy of [-1,1]){g.beginPath();g.moveTo(-36,6*sy);g.lineTo(-46,20*sy);g.lineTo(-24,6*sy);g.closePath();g.fill()}
+    g.fillStyle='#ffb347';g.beginPath();g.moveTo(-36,-4);g.lineTo(-54,0);g.lineTo(-36,4);g.closePath();g.fill()}
+  else{g.fillStyle='#ffd23a';g.strokeStyle='#fff6c8';g.lineWidth=4;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?18:42;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke()}
+  const t=new T.CanvasTexture(cv);cache[kind]=t;return t}
+// each frame: a ring counts when you fly through its middle; fly past it and it shrinks away
+function pickStep(dt){const P=M.P;
+  for(const r of M.pick){if(r.got) continue;
+    if(r.gone){r.fade=(r.fade==null?1:r.fade)-dt*2.5;if(r.fade<=0){r.got=true;M.scene.remove(r.g)}else r.g.scale.setScalar(r.fade);continue}
+    const ex=P.x-r.x,ey=P.y-r.y,ez=P.z-r.z,cp=Math.cos(r.pitch),sp=Math.sin(r.pitch),along=ex*r.dx*cp+ey*sp+ez*r.dz*cp;
+    if(r.lastA!=null&&r.lastA<0&&along>=0){const lat=ex*r.dz-ez*r.dx,ver=-ex*r.dx*sp+ey*cp-ez*r.dz*sp;if(Math.hypot(lat,ver)<r.R+2.5) pickGet(r);else{r.gone=true;M.pickMiss=(M.pickMiss||0)+1}}
+    if(!r.got){r.lastA=along;r.g.children[1].material.opacity=.16+.12*Math.sin(M.t*5+r.s);r.g.userData.icon.material.rotation=Math.sin(M.t*1.6+r.s)*.25}}}
+function pickGet(r){const T=window.THREE,pos=new T.Vector3(r.x,r.y,r.z);r.got=true;M.scene.remove(r.g);M.pickGot=(M.pickGot||0)+1;fxSp(fxTex(T).flare,PICK[r.kind].col,pos,{s0:3,s1:12,dur:.3,add:true,fi:0,op:.8,near:false});sfx('gate');
+  if(r.kind==='ammo'){M.ammo=M.ammoMax;M.ammoShown=null;ammoUI();feed('AMMO FULL',M.ammoMax+' rounds','good')}
+  else if(r.kind==='msl'){M.msl=M.mslMax;(M.model.userData.msl||[]).forEach(m=>{m.visible=true});M.mslShown=null;mslUI();feed('MISSILES FULL',M.mslMax+' on the rails','good')}
+  else flyBonus('star',STAR_CASH,'STAR')}
+// what's inside a crate (round 7): now and then (CRATE_LOOT of the time) a bonus floats up out of it: AMMO, MISSILES or CASH,
+// most likely whatever you're short of. Once you're close it drifts over to your plane, like a magnet
+const CRATE_LOOT=.3,LOOT_AMMO=200;
+function crateLoot(e){if(M.v.cat!=='air'||Math.random()>CRATE_LOOT) return;const T=window.THREE,w=[['ammo',M.ammoMax?(M.ammo<M.ammoMax*.6?3:1):0],['msl',M.msl<M.mslMax?2:0],['star',1.5]],tot=w.reduce((a,x)=>a+x[1],0);
+  let r=Math.random()*tot,kind='star';for(const [k,x] of w){if((r-=x)<0){kind=k;break}}
+  const g=new T.Group(),ic=new T.Sprite(new T.SpriteMaterial({map:pickTex(T,kind,M.pkTex),transparent:true,depthWrite:false}));ic.scale.setScalar(7);g.add(ic);
+  const gl=new T.Sprite(new T.SpriteMaterial({map:fxTex(T).flare,color:PICK[kind].col,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));gl.scale.setScalar(15);g.add(gl);
+  g.position.copy(e.p);M.scene.add(g);M.loot.push({kind,g,t:0,y0:e.p.y});feed('CRATE OPENED',PICK[kind].name+' inside!','good')}
+function lootStep(dt){const T=window.THREE,P=M.P,me=new T.Vector3(P.x,P.y,P.z),f=new T.Vector3(0,0,-1).applyQuaternion(P.q);
+  for(const l of M.loot){l.t+=dt;const g=l.g,to=me.clone().sub(g.position),d=to.length();g.children[1].material.opacity=.45+.25*Math.sin(l.t*8);
+    if(l.t<1){g.position.y=l.y0+9*Math.sin(l.t*Math.PI/2);continue}
+    if(d<9){lootGet(l);continue}
+    if(d<240) g.position.addScaledVector(to.divideScalar(d),Math.min(d,(Math.max(P.speed,0)+90)*dt));
+    else if(-to.dot(f)<-60||l.t>30){l.fade=(l.fade==null?1:l.fade)-dt*2;g.scale.setScalar(Math.max(.01,l.fade));if(l.fade<=0) l.done=true}}
+  M.loot=M.loot.filter(l=>{if(l.done) M.scene.remove(l.g);return !l.done})}
+function lootGet(l){l.done=true;M.lootGot=(M.lootGot||0)+1;sfx('gate');fxSp(fxTex(window.THREE).flare,PICK[l.kind].col,l.g.position.clone(),{s0:2,s1:8,dur:.3,add:true,fi:0,op:.8,near:false});
+  if(l.kind==='ammo'){M.ammo=Math.min(M.ammoMax,M.ammo+LOOT_AMMO);M.ammoShown=null;ammoUI();feed('BONUS AMMO','+'+LOOT_AMMO+' rounds','good')}
+  else if(l.kind==='msl'){const n=Math.min(2,M.mslMax-M.msl);M.msl+=n;(M.model.userData.msl||[]).forEach((m,i)=>{m.visible=i>=M.mslMax-M.msl});M.mslShown=null;mslUI();feed('BONUS MISSILES','+'+n,'good')}
+  else flyBonus('star',STAR_CASH,'BONUS CASH')}
 // a heat gauge curls around the left of the crosshair while the guns are warm, where you can see it with your thumb on FIRE
 function drawHeat(g,x,y){if(M.v.cat!=='air'||!(M.heat>.02||M.hot)) return;const r=31,a0=Math.PI*.62,span=Math.PI*.76;g.save();g.lineCap='round';
   g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x,y,r,a0,a0+span);g.stroke();
@@ -5367,9 +5623,9 @@ function obstStep(dt){const T=window.THREE,P=M.P,prog=M.prog||0;let ahead=null;
   for(const o of M.obst){if(o.done) continue;
     if(o.solids){obstSpecial(o,dt);if(!o.done&&!ahead){const d=o.sIn-prog;if(d>-(o.v1-o.v0)&&d<Math.max(240,P.speed*2.6)) ahead=o}continue}
     const d=o.s-prog;
-    if(d<-40){o.done=true;if(!o.hit&&Math.abs((M.off||0)-o.lat)<120){M.dodges=(M.dodges||0)+1;gain(PTS.dodge,new T.Vector3(o.x,o.y0+o.H*.6,o.z),'NICE DODGE! +'+PTS.dodge)}continue}
+    if(d<-40){o.done=true;if(!o.hit&&Math.abs((M.off||0)-o.lat)<120){M.dodges=(M.dodges||0)+1;flyBonus('dodge',PTS.dodge,'NICE DODGE!')}continue}
     if(!o.hit&&Math.abs(d)<o.R+30){const r=obstR(o,P.y-o.y0),dx=P.x-o.x,dz=P.z-o.z,dd=Math.hypot(dx,dz)||1;
-      if(r>0&&dd<r+2.5){o.hit=true;M.obstHits=(M.obstHits||0)+1;M.gateRun=0;hurt(M.tier.crash,o.kind==='pine'?'TIMBER! YOU CLIPPED THE GIANT TREE':'CRUNCH! YOU CLIPPED THE ROCK TOWER');
+      if(r>0&&dd<r+2.5){o.hit=true;M.obstHits=(M.obstHits||0)+1;M.gateRun=0;hurt(M.tier.crash,o.kind==='pine'?'YOU CLIPPED THE GIANT TREE':'YOU CLIPPED THE ROCK TOWER');
         const push=r+3-dd;P.x+=dx/dd*push;P.z+=dz/dd*push;puff(new T.Vector3(P.x,P.y,P.z),o.kind==='pine'?0x3a7d52:o.kind==='stack'?0x9ca3ab:0xc4643a,5,1,4)}}
     if(!ahead&&d>0&&d<Math.max(240,P.speed*2.6)) ahead=o}
   M.obAhead=!!ahead;
@@ -5383,7 +5639,7 @@ function obstFrame(o){const P=M.P,ex=P.x-o.ox,ez=P.z-o.oz;return {u:-ex*o.dz+ez*
 // how high the tunnel's rock spur is at u across (its rounded top, a little under the lowest the rock can be)
 function tunCap(o,u){return o.g0+o.Ht*(.55+.45*Math.sin(Math.PI*clamp((u+o.R)/(2*o.R),0,1)))*.9}
 function obstSpecial(o,dt){const P=M.P,{u,v,y}=obstFrame(o),jump=o.lastV!=null&&o.lastV<o.v0&&v>o.v1;o.lastV=v;
-  if(v>o.v1+25){o.done=true;if(!o.hit&&o.okPass){M.dodges=(M.dodges||0)+1;gain(o.pts,null,o.msg+' +'+o.pts)}return}
+  if(v>o.v1+25){o.done=true;if(!o.hit&&o.okPass){M.dodges=(M.dodges||0)+1;flyBonus(obsKey(o),o.pts,o.msg)}return}
   if(!(v>o.v0-3&&v<o.v1+3)&&!jump) return;
   if(o.pass&&u>o.pass.u0&&u<o.pass.u1&&y>o.pass.y0&&y<o.pass.y1) o.okPass=true;
   if(o.kind==='wall'&&y>o.top) o.okPass=true;
@@ -5427,7 +5683,7 @@ function lowStep(dt){const P=M.P,c=M.course,prog=M.prog||0,q=coursePoint(c.pts,p
   M.treeCd=Math.max(0,(M.treeCd||0)-dt);
   if(M.treeCd<=0&&treeHit(P.x,P.y,P.z)){M.treeCd=.6;M.treeHits=(M.treeHits||0)+1;hurt(3,M.mk==='moab'?'ROCKS! STAY IN THE CANYON':'TREES! STAY IN THE GAP');puff(new window.THREE.Vector3(P.x,P.y,P.z),M.mk==='moab'?0xc4643a:0x3a7d52,4,.8,6);P.y+=3}
   // the arch: pass under it for a bonus
-  const A=M.arch;if(A&&!A.done&&prog>=A.s){A.done=true;if(M.offD<A.half*.92&&P.y<A.top-3){M.archOK=true;feed('UNDER THE ARCH!','+'+PTS.arch,'good');gain(PTS.arch,null,'+'+PTS.arch);sfx('gate')}}
+  const A=M.arch;if(A&&!A.done&&prog>=A.s){A.done=true;if(M.offD<A.half*.92&&P.y<A.top-3){M.archOK=true;flyBonus('arch',PTS.arch,'UNDER THE ARCH!');sfx('gate')}}
 }
 // spotted by radar: an alarm, and a squad of drones scrambles from the ground ahead (then five seconds before it can happen again)
 function spotted(){M.spotted=(M.spotted||0)+1;M.radar=0;M.spotCd=5;feed('SPOTTED!','drones incoming','bad');warn('SPOTTED! DRONES INCOMING',1.4);sfx('hurt');
@@ -5471,7 +5727,7 @@ function hudMission(st,dist){
   const onIt=!!(M.lockA&&M.lockA.t&&st.targets.includes(M.lockA.t));
   if(mk.z<1&&Math.abs(mk.x)<.95&&Math.abs(mk.y)<.95){lab.hidden=onIt;lab.style.left=((mk.x+1)/2*W)+'px';lab.style.top=((1-mk.y)/2*H)+'px';lab.textContent=nm+' · '+km+'km';arr.hidden=true}
   else{lab.hidden=true;arr.hidden=false;let ax=mk.x,ay=mk.y;if(mk.z>1){ax=-ax;ay=-ay}arr.style.transform=`rotate(${Math.atan2(ax,ay)}rad)`}
-  const g=M.mmCtx;g.putImageData(M.mmBase,0,0);
+  const g=M.mmCtx;if(v.cat==='air'&&M.radMode!=='map'){drawRadar(g);return}g.putImageData(M.mmBase,0,0);
   const toM=(x,z)=>[(x/M.size+.5)*160,(z/M.size+.5)*160];
   {const cp=M.course.pts;g.strokeStyle=v.cat==='ground'?'rgba(40,40,44,.9)':'rgba(255,255,255,.75)';g.lineWidth=v.cat==='ground'?3:2;g.setLineDash(v.cat==='ground'?[]:[4,3]);g.beginPath();
     for(let i=0;i<cp.length;i+=3){const [mx,my]=toM(cp[i].x,cp[i].z);i?g.lineTo(mx,my):g.moveTo(mx,my)}g.stroke();g.setLineDash([])}
@@ -5482,10 +5738,14 @@ function hudMission(st,dist){
 function finishMission(won){
   if(!M||M.done) return; M.done=true;
   // a low-level run finished without the radar ever seeing you is a ghost run
-  if(won&&M.low&&!M.spotted){M.score+=PTS.ghost;popAt(null,'GHOST RUN!','+'+PTS.ghost+' NEVER SPOTTED',true)}
+  if(won&&M.low&&!M.spotted) flyBonus('ghost',PTS.ghost,'GHOST RUN!','never spotted');
+  // round 7: what the end of a plane run pays (worked out now, while the mission's still open)
+  const air=M.v.cat==='air',tg={n:M.tgtN||0,ko:M.tgtKO||0,cn:M.crateN||0,cko:M.crateKO||0,maj:M.majorKO||0,best:M.bestStreak||0,sc:M.streakCash||0,
+    max:(M.tgtVal||0)+(M.crateN||0)*VAL.crate+(M.lane||[]).length*VAL.box*1.1+M.stops.length*(VAL.gate+VAL.bull)+(M.obst||[]).reduce((a,o)=>a+VAL[obsKey(o)],0)+(M.low?VAL.ghost:0)+(M.arch?VAL.arch:0)+(M.pick||[]).filter(r=>r.kind==='star').length*VAL.star};
+  const ends={maj:won?tg.maj*MAJOR_CASH:0,all:won&&tg.n>0&&tg.ko>=tg.n?ALL_CASH:0};ends.tot=ends.all&&tg.cko>=tg.cn?TOTAL_CASH:0;ends.sum=ends.maj+ends.all+ends.tot;
   const lowRun=!!M.low,spottedN=M.spotted||0,archOK=!!M.archOK,mslShot=M.mslShot||0,mslHits=M.mslHits||0,obN=(M.obst||[]).length,dodges=M.dodges||0,plan=M.plan,outDown=!!M.outpostDown,missedFin=!!M.missedFinal;
   const v=M.v,mk=M.mk,ko=M.ko,type=M.type,hits=M.hits,photos=M.photos,bulls=M.bulls||0,missed=(M.missed||0)+(M.missedFinal?1:0),score=M.score||0,tier=M.tier,outName=M.stops[M.stops.length-1].name,rings=M.laneGot||0,rolls=M.rolls||0;
-  const stars=won?(score>=M.scoreMax*.7?3:score>=M.scoreMax*.4?2:1):0,starTxt='★'.repeat(stars)+'☆'.repeat(3-stars);
+  const stars=won?(air?(score-tg.sc>=tg.max*.75?3:score-tg.sc>=tg.max*.4?2:1):(score>=M.scoreMax*.7?3:score>=M.scoreMax*.4?2:1)):0,starTxt='★'.repeat(stars)+'☆'.repeat(3-stars);
   banner(won?(M.missedFinal?'MISSION DONE!':M.outpostDown?'OUTPOST DOWN!':'OUTPOST FOUND!'):'MAYDAY!',won?starTxt:'',won?'win':'lose');sfx(won?'win':'lose');
   setTimeout(()=>{
     closeMission();
@@ -5495,7 +5755,8 @@ function finishMission(won){
       // round 6 doubled the bad guys on a plane run, so knockouts and points count for less there, keeping the cash near round 5's
       // the campaign: a plane mission that knocked out its outpost moves you one stop down the road (and a cleared city pays a bonus)
       const adv=plan&&outDown&&!missedFin?campAdvance(plan):null;
-      const kK=v.cat==='air'?200:300,sK=v.cat==='air'?2:3,cr=Math.round((base+kK*ko+sK*score)*(1+.03*level())*tier.rew)+(firstTime?25000:0)+1000*bulls+(adv&&adv.bonus||0);S.res.credits+=cr;S.xp+=60;if(firstTime)S.res.ap=Math.min(5,S.res.ap+1);
+      // round 7: a plane run pays the mission pay, plus the flight bonus (cash, flat), plus the end-of-flight bonuses. Cars and boats keep the points formula
+      const pay=Math.round(base*(1+.03*level())*tier.rew),cr=air?pay+score+ends.sum+(firstTime?25000:0)+(adv&&adv.bonus||0):Math.round((base+300*ko+3*score)*(1+.03*level())*tier.rew)+(firstTime?25000:0)+1000*bulls+(adv&&adv.bonus||0);S.res.credits+=cr;S.xp+=60;if(firstTime)S.res.ap=Math.min(5,S.res.ap+1);
       const pilot=pilotFor();if(pilot) pilot.xp+=40;
       S.mwins=(S.mwins||0)+1;let prize='';
       if(PRIZES[S.mwins]) prize=grantPrize(VEH.find(x=>x.id===PRIZES[S.mwins]),'Mission '+S.mwins+' prize');
@@ -5505,11 +5766,16 @@ function finishMission(won){
       openSheet('Mission complete!',`${badge(firstTime?'map':'flag')}
         <div class="stars">${starTxt}</div>
         <div class="muted" style="text-align:center">${firstTime?'You discovered a Badlands Gang outpost '+esc(outName)+'!':'Another clean run. The Badlands Gang is getting nervous.'}</div>
-        <div class="stats"><div class="stat"><span class="label">Score</span><b>${score.toLocaleString()}</b></div><div class="stat"><span class="label">Cash</span><b>+${money(cr)}</b></div><div class="stat"><span class="label">Bad guys KO</span><b>${ko}</b></div></div>
-        <div class="muted" style="font-size:12px">${tier.name} challenge${tier.rew>1?` (cash x${tier.rew})`:''}. ${v.cat==='ground'?'Gems':v.cat==='air'?'Boxes':'Rings'}: ${rings}.${type==='strike'?' Targets: '+hits+'.':type==='recon'?' Photos: '+photos+'.':''}${rolls?' Barrel rolls: '+rolls+'.':''}${mslShot?' Missiles: '+mslHits+' hit'+(mslHits===1?'':'s')+' from '+mslShot+'.':''}${lowRun?(spottedN?' Spotted by radar: '+spottedN+'.':' Never spotted: ghost run!'):''}${archOK?' Flew under the arch!':''}${obN?' Obstacles cleared: '+dodges+' of '+obN+'.':''} ${stars<3?'Score more points for three stars.':'Three stars!'}</div>
+        ${air?`<div class="stats"><div class="stat"><span class="label">Flight bonus</span><b>${money(score)}</b></div><div class="stat"><span class="label">Cash</span><b>+${money(cr)}</b></div><div class="stat"><span class="label">Targets</span><b>${tg.ko} of ${tg.n}</b></div></div>
+        <div class="paylist"><div><span>Mission pay</span><b>${money(pay)}</b></div><div><span>Flight bonus${tg.sc?` (streaks ${money(tg.sc)}, best ${tg.best} in a row)`:''}</span><b>${money(score)}</b></div>
+          <div><span>Big targets: ${tg.maj} x ${money(MAJOR_CASH)}</span><b>${money(ends.maj)}</b></div>
+          <div class="${ends.all?'':'miss'}"><span>${ends.all?'Every target destroyed':`Every target: ${tg.ko} of ${tg.n} destroyed`}</span><b>${ends.all?money(ends.all):money(ALL_CASH)+' missed'}</b></div>
+          <div class="${ends.tot?'':'miss'}"><span>${ends.tot?'Total destruction, every crate too':`Total destruction: crates ${tg.cko} of ${tg.cn}`}</span><b>${ends.tot?money(ends.tot):money(TOTAL_CASH)+' missed'}</b></div>
+          ${firstTime?`<div><span>First discovery</span><b>${money(25000)}</b></div>`:''}</div>`:`<div class="stats"><div class="stat"><span class="label">Score</span><b>${score.toLocaleString()}</b></div><div class="stat"><span class="label">Cash</span><b>+${money(cr)}</b></div><div class="stat"><span class="label">Bad guys KO</span><b>${ko}</b></div></div>`}
+        <div class="muted" style="font-size:12px">${tier.name} challenge${tier.rew>1?` (cash x${tier.rew})`:''}. ${v.cat==='ground'?'Gems':v.cat==='air'?'Boxes':'Rings'}: ${rings}.${type==='strike'&&!air?' Targets: '+hits+'.':type==='recon'?' Photos: '+photos+'.':''}${rolls?' Barrel rolls: '+rolls+'.':''}${mslShot?' Missiles: '+mslHits+' hit'+(mslHits===1?'':'s')+' from '+mslShot+'.':''}${lowRun?(spottedN?' Spotted by radar: '+spottedN+'.':' Never spotted: ghost run!'):''}${archOK?' Flew under the arch!':''}${obN?' Obstacles cleared: '+dodges+' of '+obN+'.':''} ${stars<3?(air?'Earn a bigger flight bonus for three stars.':'Score more points for three stars.'):'Three stars!'}</div>
         ${campDone(adv,plan,missedFin)}
-        ${firstTime?'<div class="muted" style="font-size:12px">First discovery bonus: +$25,000 and +1 Adventure Point.</div>':''}
-        ${bulls?`<div class="muted" style="font-size:12px">Bullseye checkpoints: ${bulls} (+${money(1000*bulls)})</div>`:''}${missed?`<div class="muted" style="font-size:12px">Missed: ${missed}. Go through each checkpoint for the full reward.</div>`:''}
+        ${firstTime?`<div class="muted" style="font-size:12px">${air?'First discovery: +1 Adventure Point too.':'First discovery bonus: +$25,000 and +1 Adventure Point.'}</div>`:''}
+        ${bulls&&!air?`<div class="muted" style="font-size:12px">Bullseye checkpoints: ${bulls} (+${money(1000*bulls)})</div>`:''}${missed?`<div class="muted" style="font-size:12px">Missed: ${missed}. Go through each checkpoint for the full reward.</div>`:''}
         ${prize}${np?`<div class="muted" style="font-size:12px">Mission wins: ${S.mwins}. Next prize: ${esc(np.v.name)} in ${np.left} more win${np.left>1?'s':''}.</div>`:''}
         <button class="btn primary" data-close>BACK TO BASE</button>`);
     } else {

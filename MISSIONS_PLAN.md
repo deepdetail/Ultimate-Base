@@ -535,6 +535,73 @@ Asked for:
 - Moving obstacles (a swinging crane, a drawbridge), power lines to duck under, and gang graffiti on the gap walls.
 - The real canyon floor shows in a corner of some Moab tunnels (it only looks like drifted sand, and you can't hit it in the middle).
 
+## Round 7 (December 8), J and Phoenix: weapons, pickups, radar, realistic explosions and cash
+Asked for:
+1. **Cannons:** a faster fire rate, 500 of 500 rounds to start with a counter on screen, and tracers that are separate, faster rounds (not a continuous light trail), less yellow and more like real metal fire.
+2. **Missiles:** a more realistic rocket, and lock-on that happens by itself from further out, with homing, so you don't have to point straight at the target.
+3. **Pickups you fly through,** like grabbing a star in a kart racer: narrow rings for cannon ammo, for a missile reload, and maybe a bonus.
+4. **Radar:** longer range, so targets show earlier and lock-on can start sooner.
+5. **Kills and targets:** no more big "boom pow" words (each enemy just explodes realistically), a few more targets for now, and crates in various spots that sometimes hold a bonus.
+6. **Scoring:** every target worth dollars (the flight bonus), streak bonuses for hits in a row, and end-of-flight bonuses: $10,000 for every major target, and bigger ones for getting every target and for total destruction, crates included ($50,000 and $100,000).
+
+- **The guns:**
+  - They fire about twice as fast: about 14 rounds a second from both wings for the Wing Guns, 20 for the .50 cal and 28 for the Vulcan.
+  - Every plane with real guns starts with **500 of 500 rounds**. The count is on the FIRE button and under the gunsight (orange at 100 left, a blinking NO AMMO at none, and the button reads EMPTY).
+  - Out of rounds, FIRE just clicks and tells you to fly through an AMMO ring. A plane with a laser has nothing to count.
+  - The rounds fly 1.6 times as fast. The lead marker knows.
+  - **Tracers:** every third round is a short orange-red streak with a white-hot core (real tracers burn red), so the stream reads as separate rounds. The others are plain gray metal. The muzzle flash and the hit sparks are a warmer orange instead of yellow.
+- **The missile:**
+  - A slim off-white body with a yellow warhead band and a brown motor band, a gray seeker head with a dark glass tip, four small canards, four swept tail fins, a dark nozzle and a white-hot exhaust inside an orange plume. Its smoke trail starts sooner and lasts longer.
+  - It turns harder and flies for 7 seconds (was 5).
+- **Lock-on, now automatic:**
+  - The radar picks a target up to two miles out (two and a half for fast jets) anywhere within about 40 degrees of the nose, big targets first. The reticle builds to a full lock over 3 seconds, as before, and holds while the target stays within about 60 degrees.
+  - A missile fired without a lock grabs the first thing in its seeker's cone, out to about 900 units.
+- **The radar scope** (top right):
+  - Heading up with you in the middle, out to three miles (four for fast jets), a ring every mile and a sweep.
+  - It shows the course ahead, the next checkpoint (an arrow on the rim when it's further out), the pickup rings, and the bad guys: red squares on the ground, red triangles in the air, bigger for big targets, a pulsing red diamond for the enemy outpost and a ring on the one you're locking.
+  - Tap it to switch to the whole map and back.
+  - Bad guys now appear before they reach radar range, and each one the radar sees gets a small red box on screen (a bigger box for big targets).
+- **Pickup rings:**
+  - Six per run, each just off one side of the boxes and narrow enough that you have to steer for it: two AMMO (orange, fills you back to 500), two MISSILES (blue, fills every rail) and two gold STARS ($2,500 each).
+  - They keep clear of the obstacles (with room after each one to drop back down to the boxes), the checkpoints, the arch and the final run in.
+  - Fly past one and it shrinks away.
+- **Realistic explosions:**
+  - Each blast is a quick warm flash, a fireball of flame lobes that boil outward and cool from white-hot to orange to dull red, black smoke that rises and spreads, flying debris and hot sparks. The cartoon shockwave ring is gone.
+  - Every kind of bad guy still goes out its own way: a fuel tank mushrooms into a column of black smoke, a truck's fuel goes up a moment after it's hit, a missile launcher's missiles cook off one after another, crates burst into splinters and dust, balloons tear apart.
+  - Smoke everywhere (gun smoke, missile trails, burning wrecks, dust) is soft and cloudy instead of gray balls.
+- **No comic words:**
+  - The status readout just names what you knocked out and what it's worth, for example DRONE +$500 or FUEL TANK +$1,500.
+  - Crash messages are plain too, for example YOU HIT THE WALL, MISSED THE GAP and GROUND! PULL UP!
+- **More targets:**
+  - A **gang fuel depot** on the second and third hops of every plane mission: two fuel tanks, a wooden watchtower and a stack of crates.
+  - From the middle of Lake Tahoe on, an **attack helicopter** hovers over it and turns to face you. From Las Vegas on, a **missile launcher truck** guards it. On PILOT and ACE both shoot orbs.
+  - **Crates:** wooden supply crates in stacks of two to four by every fort and depot and somewhere along every hop. They don't fight back. About 3 in 10 hold a bonus (AMMO +200 rounds, MISSILES +2 or $2,500 cash, most likely whatever you're short of), which floats up and drifts over to your plane once you're close.
+- **Cash scoring on plane runs** (cars and boats still score points):
+  - **Every target pays:** drone $500 (armored $750), supply balloon $400, crate $250, barrier and barricade $400, watchtower $600, radar dish $1,000, buggy $1,000, gun truck $1,200, truck, turret and fuel tank $1,500, SUV $2,000, bunker, recon plane and helicopter $3,000, missile launcher $3,500, enemy jet $4,000, the enemy outpost $10,000.
+  - **So does flying well:** a box $50, ten boxes in a row $500, a checkpoint $500, a bullseye $1,000, a dodge $250, over a wall $300, a gap or a bridge $500, a tunnel $750, the arch $2,500, a ghost run $5,000.
+  - **Streaks:** kills within 4 seconds of each other build a streak, and each kill in a row pays 10 percent more of its value than the one before, up to double. Getting hit ends the streak.
+  - The HUD's SCORE is now **BONUS** in dollars.
+  - **The end of the flight:** mission pay (as before, by challenge), plus the flight bonus, plus $10,000 for every big target (bunker, enemy jet, recon plane, helicopter, missile launcher and the outpost), plus $50,000 for every target, plus $100,000 more for total destruction (every target and every crate). Then the first discovery and city bonuses.
+  - The results show it line by line, with what you missed in gray, and the targets as "X of Y".
+  - The mission card says the same: mission pay (about $22,000 on ROOKIE, more on harder challenges), plus each target's cash and the end-of-flight bonuses.
+  - **Stars** come from the flight bonus (without streaks) against what the run could pay: three stars at 75 percent, two at 40.
+- **Measured in the headless simulation** (a careful scripted pilot that flies the boxes, shoots what's in front of it, fires missiles on a lock and steers for the rings, and a lazy one that never shoots):
+  - **Lake Tahoe mission 4, Cessna** (Truckee River Canyon): every ring (6 of 6), 39 of 39 targets, 20 to 23 crates of 22 to 24, missiles 8 to 10 hits from 10 to 12. Cash about $250,000 to $360,000 (round 6: about $84,000 on the same mission). Rounds left at the end: 270 to 470.
+  - **Las Vegas mission 5, F-16:** 5 or 6 rings of 6, 40 to 45 of 52 to 57 targets, 6 to 10 crates of 22 to 24. Cash about $250,000 to $270,000 (round 6: about $142,000). The Vulcan ends with 170 to 330 rounds.
+  - **Las Vegas mission 2, F-22 (ACE):** 37 of 58 targets, two stars under the new bar. About $215,000 to $255,000.
+  - **The lazy pilot,** Cessna: 4 of 39 targets, one star, about $55,000.
+  - **Lock-on:** it picks targets up to about 800 units out (two miles) on the Cessna, up to 39 degrees off the nose.
+  - **Moab mission 5, F-16 (ACE, Colorado River Gorge):** 22 of 61 targets, 3 of 21 crates, only 2 of 6 rings (the walls and tunnel pulled the pilot off them), so the Vulcan ran dry. One star, about $145,000.
+  - **Frame cost** in the software renderer: about 7 to 11 percent more per frame than round 6 (more targets, the soft smoke and the radar), no errors.
+  - **Unchanged:** cars and boats (they still score points), and the campaign flow.
+
+### Next for weapons and scoring
+- **Rescues at outposts** (the kids' idea, in the spirit of Sky Force Reloaded): people to pick up at the outposts for a bonus.
+- The full target rework the kids mentioned (this round only added a few).
+- Tune the economy: a great run now pays two to four times what it did. Dial the dollar values or the end bonuses if cash comes too fast.
+- A slow plane can wipe out everything on its run, but a fast jet usually can't, so the Cessna earns the total destruction bonus most easily. Maybe scale the end bonuses by plane speed or challenge.
+- Ammo upgrades (more rounds, faster reloads) and a lock-time upgrade.
+
 ### Still to come
 - Story missions per location (a short story, a cutscene, a boss), an automated takeoff in the intro, and a look-around in the cockpit during the briefing.
 - Recorded voice lines and music (the sound effects are code-made for now).
