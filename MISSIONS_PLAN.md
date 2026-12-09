@@ -602,6 +602,51 @@ Asked for:
 - A slow plane can wipe out everything on its run, but a fast jet usually can't, so the Cessna earns the total destruction bonus most easily. Maybe scale the end bonuses by plane speed or challenge.
 - Ammo upgrades (more rounds, faster reloads) and a lock-time upgrade.
 
+## Round 8 (December 9), J and Phoenix: a realism pass on the light and the air
+Asked for (lighting and atmosphere only, no real-world terrain yet):
+1. **Distance haze or fog.**
+2. **A proper sky with a sun that casts shadows.**
+3. **Filmic tone mapping and color,** so things stop looking flat.
+4. **A soft glow or bloom** on explosions and tracers.
+5. **Light motion blur or speed effects** at high speed, if cheap.
+6. Keep it running well on phones and older laptops, and keep the terrain code easy to swap (realistic terrain comes next).
+
+- **The sky:**
+  - A real sky dome: deep blue overhead fading to a pale horizon, a warm glow around the sun and a small sun disc. The clouds are unchanged.
+  - Each map has its own light. Lake Tahoe is cool and clear. Moab is warmer, with a peach horizon and a lower sun from the other side.
+- **Haze:**
+  - Distant hills fade into the sky's own color at the horizon, thicker low down and thinner up high, like real air, so far ridges go soft and blue instead of stopping at a hard edge. The edge of the map fades out too.
+  - Glowing things (tracers, fire, sparks) fade to nothing in the haze instead of turning gray.
+- **The sun and shadows:**
+  - Planes, helicopters, buildings, trucks, crates, rock pillars and trees cast real shadows on the ground around you. The shadow area follows you (a patch about 240 to 520 units across, sitting a little ahead of you) and its edges fade out softly.
+  - The mountains shade the valleys next to them. That's worked out once when the mission loads and baked into the ground's light, so it costs nothing while flying. Trees standing in a mountain's shadow are darker too.
+- **Filmic color:**
+  - A gentle filmic curve, so bright skies and sunlit rock no longer burn out to white and shaded slopes keep their color, with slightly warmer highlights and cooler shadows.
+  - Shiny planes and cars reflect the actual sky above them and the ground below.
+  - The cartoon four-step shading is softened into smoother light.
+- **Water:** small moving ripples, more sky reflected at low angles (like a real lake) and a glint of sun.
+- **Glow:** a soft glow around every explosion (bigger for big blasts), around tracers, the muzzle flash, missile flames and enemy orbs. Orbs you deflect glow cyan.
+- **Speed:** at BOOST or near top speed, faint streaks rush past and the edges of the screen darken a little. Planes only.
+- **Fixed along the way:**
+  - Whole patches of forest (and some boxes and rock pillars) used to blink out when their middle went off screen. The forest is now split into patches that are each drawn or skipped properly, and patches past the tree distance aren't drawn at all.
+  - On car missions the road and its shoulders now face up properly, so the sun's shadows don't draw stripes across them.
+- **Graphics quality** (SETTINGS, the GRAPHICS button, which cycles AUTO, HIGH, MEDIUM and LOW and is remembered on each device):
+  - **LOW:** no sun shadows (the mountain shading stays), trees out to 3,200 units, and the picture drawn at normal sharpness instead of the screen's full sharpness. The fastest.
+  - **MEDIUM:** sun shadows, trees out to 4,200, sharpness up to 1.5 times (the same as before on phones; a little softer than before on big sharp screens).
+  - **HIGH:** the crispest shadows (twice the detail), trees out to 5,200 with shadows on the trees too, and the same sharpness as before (up to twice on big screens).
+  - **AUTO** (the default): phones, tablets, small screens and computers with 4 or fewer cores start on MEDIUM, everything else on HIGH. If the game drops under about 26 frames a second for 2.5 seconds, it steps down a level, says so in the feed and remembers it on that device. A single hiccup (a new effect being set up) doesn't count. Picking AUTO again in Settings lets it try the top level again.
+- **Ready for real terrain:** the land and water meshes are now built in one function (terrainMeshes). It takes the height grid, the map size and the water mask and returns the land and water. Real-world terrain can replace it without touching the rest of the game, which only reads heights through the height grid. The lighting, haze, shadows and baked mountain shading all work on whatever it returns.
+- **Measured in the headless simulation** (software rendering, so only the ratios mean anything; two runs each, Lake Tahoe mission 4 in the Cessna):
+  - **Frame cost against round 7:** LOW about 42 percent less, MEDIUM about 13 percent less, HIGH about 6 percent less in normal flight. In a burst of six big blasts: LOW about 44 percent less, MEDIUM and HIGH about 2 percent more. The savings come from skipping forest patches past the tree distance (about 40 to 50 percent fewer triangles per frame), which pays for the shadows and the haze.
+  - Draw calls are up about 18 to 36 percent (the shadow pass and the glow), something to watch on phones.
+  - **Gameplay unchanged:** the scripted pilot finishes Lake Tahoe mission 4 (Cessna) and Moab mission 5 (F-16) on both versions with the same spread of results, no errors. Tahoe: 39 of 39 targets and three stars on both. Moab: 21 to 25 of 59 targets on both; the outpost went down in all three runs on the old version and two of three on the new one (the miss came with a missed checkpoint, and both repeats were clean). The missions are laid out a little differently on every run of either version, so only the spread can be compared.
+  - The GRAPHICS button cycles and saves correctly. No errors in any screenshot run on any level.
+
+### Next for graphics
+- **Realistic terrain at little or no cost** (the next round): real elevation for each map from free public data, finer detail near the plane and real ground colors, dropped in through terrainMeshes.
+- A real check on phones and older laptops (the numbers above come from software rendering, not a real graphics chip), then tune the levels and the AUTO rule.
+- Maybe: soft shadows from the clouds, a sunset or night version of each map, and heat shimmer behind jets.
+
 ### Still to come
 - Story missions per location (a short story, a cutscene, a boss), an automated takeoff in the intro, and a look-around in the cockpit during the briefing.
 - Recorded voice lines and music (the sound effects are code-made for now).

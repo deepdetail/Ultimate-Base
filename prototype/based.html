@@ -4138,10 +4138,11 @@ function courseTrack(x,z){const pts=M.course.pts,N=pts.length;let best=M.ci||0,b
   M.ci=best;const p=pts[best],q=pts[Math.min(N-1,best+1)],r=pts[Math.max(0,best-1)],L=Math.hypot(q.x-r.x,q.z-r.z)||1,ux=(q.x-r.x)/L,uz=(q.z-r.z)/L;
   const rx=x-p.x,rz=z-p.z,along=rx*ux+rz*uz,off=-rx*uz+rz*ux;
   M.prog=best===N-1?p.s+Math.max(0,along):best===0?Math.max(0,p.s+along):p.s+along;M.off=off;M.offD=Math.abs(off);return {ux,uz,off}}
-// a flat strip along the course (the road and its dirt shoulders)
+// a flat strip along the course (the road and its dirt shoulders). Its faces point up (round 8: they used to point down,
+// which made the sun's shadows draw stripes across the road)
 function ribbon(T,pts,half,dy,uvLen){const N=pts.length,pos=new Float32Array(N*6),uv=new Float32Array(N*4),idx=[];
   for(let i=0;i<N;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(N-1,i+1)],L=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=-(b.z-a.z)/L,nz=(b.x-a.x)/L,p=pts[i];
-    pos.set([p.x+nx*half,p.y+dy,p.z+nz*half,p.x-nx*half,p.y+dy,p.z-nz*half],i*6);uv.set([0,p.s/uvLen,1,p.s/uvLen],i*4);if(i<N-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}
+    pos.set([p.x+nx*half,p.y+dy,p.z+nz*half,p.x-nx*half,p.y+dy,p.z-nz*half],i*6);uv.set([0,p.s/uvLen,1,p.s/uvLen],i*4);if(i<N-1){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 function roadTex(T){const cv=document.createElement('canvas');cv.width=64;cv.height=256;const g=cv.getContext('2d');
   g.fillStyle='#4b4f55';g.fillRect(0,0,64,256);for(let i=0;i<500;i++){g.fillStyle=Math.random()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)';g.fillRect(Math.random()*64,Math.random()*256,2,2)}
@@ -4201,7 +4202,9 @@ function fxTex(T){if(FXTEX) return FXTEX;const R=seeded(77),mk=draw=>{const cv=d
   const shade=(g,gr)=>{g.globalCompositeOperation='source-atop';g.fillStyle=gr;g.fillRect(0,0,128,128);g.globalCompositeOperation='source-over'};
   FXTEX={smoke:mk(g=>{blob(g,16,18,34,30,.22,.42,.5);mask(g);const gr=g.createLinearGradient(20,20,108,108);gr.addColorStop(0,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(0,0,0,.3)');shade(g,gr)}),
     fire:mk(g=>{blob(g,12,16,30,24,.35,.6,.35);glow(g,[[0,.85],[.35,.4],[.7,0]]);mask(g);const gr=g.createRadialGradient(64,64,6,64,64,64);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.45,'rgba(110,70,50,.3)');gr.addColorStop(1,'rgba(40,24,18,.85)');shade(g,gr)}),
-    flare:mk(g=>glow(g,[[0,1],[.12,.9],[.35,.3],[1,0]]))};
+    flare:mk(g=>glow(g,[[0,1],[.12,.9],[.35,.3],[1,0]])),
+    // round 8: a wide, very soft glow for halos (our bloom)
+    bloom:mk(g=>glow(g,[[0,.9],[.12,.55],[.35,.2],[.65,.05],[1,0]]))};
   return FXTEX}
 // one particle: a soft sprite that grows, drifts, changes color and fades. o: s0 and s1 (sizes), dur, d (a delay before it
 // shows), op, cm and c1 (the colors it turns: cm by a third of the way, c1 by the end), vel and drag, vy (rise), rs (spin),
@@ -4224,6 +4227,9 @@ function spStep(dt){const cam=M.camera.position;
 // tank's fireball mushrooms up), bits and bitCol, sparks and sparkCol, snd (a sound, or false) and shake
 function fxBall(pos,size,o){if(!M) return;o=o||{};const T=window.THREE,X=fxTex(T),d=pos.distanceTo(M.camera.position),k=size||1,sz=k*Math.max(1,d/220),dir=()=>new T.Vector3(rnd(-1,1),rnd(-.35,1),rnd(-1,1)).normalize();
   if(o.flash!==false) fxSp(X.flare,0xffe2b0,pos,{s0:4*sz,s1:10*sz,dur:.12,add:true,fi:0,near:false});
+  // round 8: the blast lights up the air around it: a soft, wide halo that swells and fades (our bloom)
+  if(o.fire!==false){fxSp(X.bloom,0xffa050,pos,{s0:8*sz,s1:22*sz,dur:.5*(1+k*.15),add:true,op:clamp(.3+k*.12,.3,.7),fi:0,fo:1.3,near:false});
+    if(k>1.3) fxSp(X.bloom,0xff6a20,pos,{d:.06,s0:14*sz,s1:30*sz,dur:1.1,add:true,op:.25,fi:.1,fo:1.6,near:false})}
   if(o.fire!==false){const n=Math.round(clamp(5+k*4,5,14)),rise=o.rise||0;
     for(let i=0;i<n;i++){const u=dir();fxSp(X.fire,0xfff1c8,pos.clone().addScaledVector(u,rnd(.4,2)*sz),{s0:rnd(2.5,4)*sz,s1:rnd(7,11)*sz,dur:rnd(.55,.95)*(1+k*.12),cm:0xff7a22,c1:0x4a1c0c,vel:u.multiplyScalar(rnd(4,10)*k),drag:2.2,vy:rise*rnd(.7,1.2)+1.5,fo:1.2,fi:.04})}
     for(let i=0;i<3;i++) fxSp(X.fire,0xffb347,pos.clone().addScaledVector(dir(),rnd(0,1.2)*sz),{s0:2*sz,s1:rnd(4.5,6)*sz,dur:rnd(.3,.45),add:true,op:.8,fi:0,fo:1.5,near:false})}
@@ -4364,7 +4370,7 @@ function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,
   // and a few crates stacked somewhere along each hop
   else if(en.kind==='crates'){const sd=Math.random()<.5?-1:1;for(const L of [26,36,18]){const q=at(en.s);if(!M.waterAt(q.x+q.nx*L*sd,q.z+q.nz*L*sd)){crateStack(en.s,L*sd,2+Math.floor(Math.random()*3));break}}}
 }
-function foeShoot(from,dmg,speed){if(M.orbs.length>24) return;const T=window.THREE,P=M.P,m=new T.Mesh(M.orbGeo,M.orbMat);m.position.copy(from);M.scene.add(m);
+function foeShoot(from,dmg,speed){if(M.orbs.length>24) return;const T=window.THREE,P=M.P,m=new T.Mesh(M.orbGeo,M.orbMat);m.add(new T.Sprite(M.orbGlow));m.children[0].scale.setScalar(7.5);m.position.copy(from);M.scene.add(m);
   const to=new T.Vector3(P.x,P.y,P.z).sub(from).normalize().multiplyScalar(speed||32);M.orbs.push({m,v:to,life:6,dmg});sfx('orb')}
 function foeHit(e,n,how){if(e.state!=='live') return;e.hp-=n;spark(e.p,0xffc890,5);sfx('tick');if(e.hp<=0) foeKill(e,how||'shot')}
 // knocked out: it blows up its own way, and you get its name and what it's worth in the readout (round 7). Crates don't
@@ -4445,7 +4451,7 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
   for(const o of M.orbs){o.life-=dt;o.m.position.addScaledVector(o.v,dt);o.m.scale.setScalar(1+Math.sin(o.life*18)*.15);
     if(o.good){for(const e of M.foes) if(e.state==='live'&&e.p.distanceTo(o.m.position)<e.r+2){foeKill(e,'reflect');o.life=0;break}}
     else{const d=Math.hypot(o.m.position.x-P.x,o.m.position.y-P.y,o.m.position.z-P.z);if(d<(air?((P.rollT||0)>0?ROLL_REACH*.5:6.5):5)){
-      if((P.shieldT||0)>0){o.good=true;o.m.material=M.orbGood;o.v.multiplyScalar(-1.7);o.life=3;sfx('deflect');popAt(o.m.position,'DEFLECTED!','')}
+      if((P.shieldT||0)>0){o.good=true;o.m.material=M.orbGood;if(o.m.children[0]) o.m.children[0].material=M.orbGlowGood;o.v.multiplyScalar(-1.7);o.life=3;sfx('deflect');popAt(o.m.position,'DEFLECTED!','')}
       else{o.life=0;puff(o.m.position,0xffa24a,2,.5,2);hurt(o.dmg,'HIT BY AN ORB!')}}}
     if(o.m.position.y<M.heightAt(o.m.position.x,o.m.position.z)) o.life=0;
     if(o.life<=0) M.scene.remove(o.m)}
@@ -4577,6 +4583,312 @@ function obstBrief(obst,mk){const n=k=>obst.filter(o=>o.kind===k).length,x=[];le
   return t+(x.length?' Up ahead: '+x.join(', ').replace(/, ([^,]*)$/,' and $1')+'.':'')}
 function obstMenu(d,k,mk){return {walls:d<.28?0:d<1.4?1:2,gaps:d<.57?0:d<1.7?1:2,tunnel:mk==='tahoe'?(k===3||(d>=1&&k%2===1)):(d>=1.4&&k%2===0)}}
 // mission scale: map stretch, tree size and vehicle size relative to the original prototype
+// ---------- round 8: sky, haze, sunlight, shadows and color for the missions ----------
+// J and Phoenix asked for flights that look real. Everything here is looks only: nothing a mission plays by reads it, and the
+// ground itself is built by terrainMeshes() (below), so real-world terrain can be swapped in later without touching this part.
+// The pieces, in plain words:
+// 1. A sky dome with a sun: deep blue overhead, fading to a pale haze at the horizon (the old CSS sky is now just a backup).
+// 2. Haze that thickens with distance and thins with height, in the same color as the sky behind it, so faraway ridges fade
+//    into the horizon like real mountains (Inigo Quilez's height fog formula). It replaces three.js's flat fog inside every
+//    material through one hook (atmHook), so no material had to change.
+// 3. A stronger sun from one side plus a soft sky light, so hills, trees and planes get a bright side and a shaded side.
+// 4. A film-like color curve: sunlit surfaces brighter than white roll off smoothly the way film does instead of clipping
+//    flat, and a gentle S curve gives the picture depth. Things that glow (effects, boxes, rings) skip it and stay exactly
+//    as bright as before.
+// 5. Mountain shadows, worked out once when the mission loads (atmBake): a ridge shades the valley beside it, on every
+//    quality level and at no cost while flying.
+// 6. Real sun shadows inside a box that follows the plane (trees, rocks, obstacles, bad guys and the plane itself), fading
+//    out toward the box's edges so you never see where it ends.
+// 7. A soft glow around explosions, tracers, the muzzle flash, missile flames and enemy shots, and speed streaks when you go fast.
+// Quality: LOW (no shadow box, 1x pixels), MEDIUM (the shadow box, 1.5x) or HIGH (a finer shadow box, shaded trees, 2x).
+// AUTO picks one for the device (MEDIUM on phones and tablets) and steps down a level if the frame rate stays low for a few
+// seconds. The choice lives on this device only (it isn't in save codes). Settings has a GRAPHICS button to pick one by hand.
+const GFX=[{name:'LOW',shadow:0,pr:1,treeD:3200,lines:false},
+  {name:'MEDIUM',shadow:1024,pr:1.5,treeD:4200,lines:true},
+  {name:'HIGH',shadow:2048,pr:2,treeD:5200,lines:true,treeRecv:true}];
+const GFXS=(()=>{const o={mode:'auto',cap:2};try{const j=JSON.parse(localStorage.getItem('based-gfx')||'null');if(j&&(j.mode==='auto'||[0,1,2].includes(j.mode))) o.mode=j.mode;if(j&&[0,1,2].includes(j.cap)) o.cap=j.cap}catch(e){}return o})();
+function gfxSave(){try{localStorage.setItem('based-gfx',JSON.stringify(GFXS))}catch(e){}}
+function gfxAutoTier(){let touch=false;try{touch=matchMedia('(pointer:coarse)').matches}catch(e){}
+  return Math.min(GFXS.cap,touch||Math.min(innerWidth,innerHeight)<600||(navigator.hardwareConcurrency||8)<=4?1:2)}
+function gfxTier(){return GFXS.mode==='auto'?gfxAutoTier():GFXS.mode}
+function gfxLabel(){return 'GRAPHICS: '+(GFXS.mode==='auto'?'AUTO ('+GFX[gfxAutoTier()].name+')':GFX[GFXS.mode].name)}
+// each map's light: the sky's colors (overhead, at the horizon, the glow around the sun), where the sun is (x east, y up,
+// z south), its color and strength, the sky light (from above, from below, strength), the haze (how thick it is at the
+// reference height, how fast it thins going up, and the reference height: Lake Tahoe's surface, or the Colorado River at
+// Moab), the exposure, and the ground color that the planes' paint reflects
+const ATM_LOOK={
+  tahoe:{zen:0x2a68c2,hor:0xd8e4ee,glow:0xfff0d0,sun:[.45,.59,.67],sunCol:0xfff1de,sunI:1.2,sky:0xc8dcf2,gnd:0x6a5c4a,hemiI:.75,haze:.00026,fall:1/430,ref:172,exp:1,envGnd:0x4f5a40},
+  moab:{zen:0x2f6cc4,hor:0xf0dcc2,glow:0xffd8a6,sun:[-.6,.5,.62],sunCol:0xffe3be,sunI:1.2,sky:0xcddcec,gnd:0x8a5a3a,hemiI:.75,haze:.0002,fall:1/620,ref:13,exp:1,envGnd:0x8a5032}};
+// the sky's color for a direction: h is how high it points (0 at the horizon, 1 straight up), mu how close it is to the sun
+const ATM_SKY=`vec3 atmSkyC( float h, float mu ) {
+	float t = 1.0 - clamp( h, 0.0, 1.0 );
+	t *= t * t * t * t;
+	float m = max( mu, 0.0 );
+	float m2 = m * m;
+	return mix( atmZen, atmHor, t ) + atmGlow * ( 0.18 * m2 * m2 + 0.3 * pow( m, 40.0 ) );
+}`;
+const ATM_GLSL={
+  // the vertex shaders hand the fragment shaders the offset from the camera to the point in world space (for the haze)
+  v:`#ifdef USE_FOG
+	vAtmD = vec3( dot( viewMatrix[ 0 ].xyz, mvPosition.xyz ), dot( viewMatrix[ 1 ].xyz, mvPosition.xyz ), dot( viewMatrix[ 2 ].xyz, mvPosition.xyz ) );
+#endif`,
+  // how much haze lies between the camera and a point: height fog integrated along the line of sight, plus a fade at the far
+  // edge of the view and at the edge of the map (so neither shows as a hard line)
+  f:`#ifdef USE_FOG
+varying vec3 vAtmD;
+uniform vec3 atmZen;
+uniform vec3 atmHor;
+uniform vec3 atmGlow;
+uniform vec3 atmSunDir;
+uniform vec4 atmHaze;
+uniform vec4 atmEdge;
+uniform float atmTime;
+${ATM_SKY}
+float atmFogAmt( vec3 D ) {
+	float dist = length( D );
+	float x = atmHaze.y * D.y;
+	float f = abs( x ) < 0.001 ? 1.0 - 0.5 * x : ( 1.0 - exp( - x ) ) / x;
+	float fog = 1.0 - exp( - atmHaze.x * dist * exp( - atmHaze.y * ( cameraPosition.y - atmHaze.z ) ) * f );
+	vec2 W = abs( cameraPosition.xz + D.xz );
+	fog = max( fog, smoothstep( atmHaze.w, atmEdge.y, dist ) );
+	return max( fog, smoothstep( atmEdge.x * 0.93, atmEdge.x, max( W.x, W.y ) ) );
+}
+vec3 atmFogCol( vec3 D ) {
+	vec3 d = normalize( D );
+	return atmSkyC( max( d.y, 0.0 ) * 0.3, dot( d, atmSunDir ) );
+}
+#endif`,
+  fog:`#ifdef USE_FOG
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, atmFogCol( vAtmD ), atmFogAmt( vAtmD ) );
+#endif`,
+  // things that glow just fade out in the haze
+  fogAdd:`#ifdef USE_FOG
+	gl_FragColor.rgb *= 1.0 - atmFogAmt( vAtmD );
+#endif`,
+  // lakes and rivers: small moving ripples, the sky reflected more at low angles (like real water) and a glint of the sun
+  water:`#ifdef USE_FOG
+	{
+		vec3 wp = cameraPosition + vAtmD;
+		vec2 rg = vec2( sin( wp.x * 0.09 + atmTime * 1.1 ) + 0.6 * sin( ( wp.x + wp.z ) * 0.21 - atmTime * 1.7 ), sin( wp.z * 0.11 - atmTime * 1.3 ) + 0.6 * sin( ( wp.x - wp.z ) * 0.17 + atmTime * 1.5 ) ) * 0.04;
+		vec3 wn = normalize( vec3( rg.x, 1.0, rg.y ) );
+		vec3 wv = normalize( vAtmD );
+		vec3 wr = reflect( wv, wn );
+		float fr = 0.04 + 0.96 * pow( 1.0 - clamp( dot( - wv, wn ), 0.0, 1.0 ), 5.0 );
+		gl_FragColor.rgb = mix( gl_FragColor.rgb, atmSkyC( max( wr.y, 0.0 ), dot( wr, atmSunDir ) ), min( fr, 0.85 ) ) + atmGlow * pow( max( dot( wr, atmSunDir ), 0.0 ), 600.0 ) * 1.5;
+		gl_FragColor.a = max( gl_FragColor.a, fr );
+	}
+#endif
+`,
+  // the cartoon (toon) materials keep a hint of their banding, but light falls off smoothly like real light
+  toon:`#ifdef USE_GRADIENTMAP
+	uniform sampler2D gradientMap;
+#endif
+vec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {
+	float dotNL = dot( normal, lightDirection );
+	float w = clamp( ( dotNL + 0.3 ) / 1.3, 0.0, 1.0 );
+	#ifdef USE_GRADIENTMAP
+		return mix( vec3( w ), texture2D( gradientMap, vec2( dotNL * 0.5 + 0.5, 0.0 ) ).rgb, 0.3 );
+	#else
+		return vec3( w );
+	#endif
+}`,
+  // the film curve (see the top of this section)
+  tone:`vec3 CustomToneMapping( vec3 color ) {
+	vec3 x = max( color, vec3( 0.0 ) ) * toneMappingExposure;
+	vec3 c = mix( x, 0.72 + 0.28 * ( 1.0 - exp( ( 0.72 - x ) / 0.28 ) ), step( 0.72, x ) );
+	c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.22 );
+	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+	return saturate( mix( vec3( l ), c, 1.04 ) + ( l - 0.5 ) * vec3( 0.025, 0.006, - 0.03 ) );
+}`,
+  // the sky dome sits on the camera and is drawn at the very back of the view
+  skyV:`varying vec3 vDir;
+void main() {
+	vDir = position;
+	vec4 p = projectionMatrix * vec4( ( viewMatrix * vec4( position, 0.0 ) ).xyz, 1.0 );
+	gl_Position = vec4( p.xy, p.w * 0.99999, p.w );
+}`,
+  skyF:`varying vec3 vDir;
+uniform vec3 atmZen;
+uniform vec3 atmHor;
+uniform vec3 atmGlow;
+uniform vec3 atmSunDir;
+uniform vec3 atmSunCol;
+uniform vec4 atmGnd;
+${ATM_SKY}
+void main() {
+	vec3 d = normalize( vDir );
+	float mu = dot( d, atmSunDir );
+	vec3 c = atmSkyC( max( d.y, 0.0 ), mu );
+	c = mix( c, mix( atmHor * 0.93, atmGnd.rgb, atmGnd.a ), 1.0 - smoothstep( - 0.12, 0.0, d.y ) );
+	c += atmSunCol * ( smoothstep( 0.99955, 0.99972, mu ) + 0.25 * pow( max( mu, 0.0 ), 900.0 ) ) * smoothstep( - 0.02, 0.01, d.y );
+	c += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0;
+	gl_FragColor = vec4( c, 1.0 );
+	#include <encodings_fragment>
+}`};
+const ATM={on:false,renderer:null,tiles:[]};
+// every material the mission's renderer builds passes through here first: swap in the haze, skip the film curve for things
+// that glow, and soften the cartoon shading. Other renderers (the showroom, the base) are left alone
+function atmHook(shader,renderer){
+  if(!ATM.on||renderer!==ATM.renderer||this.isShaderMaterial) return;
+  Object.assign(shader.uniforms,ATM.u);
+  shader.vertexShader=shader.vertexShader.replace('#include <fog_pars_vertex>','#include <fog_pars_vertex>\n#ifdef USE_FOG\n\tvarying vec3 vAtmD;\n#endif').replace('#include <fog_vertex>','#include <fog_vertex>\n'+ATM_GLSL.v);
+  let fs=shader.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+ATM_GLSL.f).replace('#include <fog_fragment>',(this.userData.atmWater?ATM_GLSL.water:'')+(this.blending===2?ATM_GLSL.fogAdd:ATM_GLSL.fog));
+  if(this.isMeshBasicMaterial||this.isSpriteMaterial||this.isPointsMaterial||this.isLineBasicMaterial) fs=fs.replace('#include <tonemapping_fragment>','');
+  if(this.isMeshToonMaterial) fs=fs.replace('#include <gradientmap_pars_fragment>',ATM_GLSL.toon);
+  shader.fragmentShader=fs.replace('#include <shadowmap_pars_fragment>',ATM.shPars);
+  // the land: the sun's light is scaled by how much of the sun each point sees past the mountains (atmBake)
+  if(this.userData.atmLand) shader.vertexShader='attribute float atmSunVis;\n'+shader.vertexShader.replace('#include <lights_lambert_vertex>',ATM.lamb)}
+// glowing (additive) materials and the water get their own builds of a shader
+function atmKey(){const u=this.userData||{};return ATM.key0.call(this)+(this.blending===2?'|add':'')+(u.atmWater?'|water':'')+(u.atmLand?'|land':'')}
+function atmGlowMat(T,col,op){return new T.SpriteMaterial({map:fxTex(T).bloom,color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false})}
+function atmGlow(T,col,s,op){const g=new T.Sprite(atmGlowMat(T,col,op));g.scale.setScalar(s);return g}
+// set up a mission's light. Called right after its renderer, scene and camera are made, before anything else is built
+function atmosStart(T,renderer,scene,camera,mk,root,size,cruise,air){
+  const A=ATM,L=ATM_LOOK[mk]||ATM_LOOK.tahoe;
+  if(!A.key0){A.obc0=T.Material.prototype.onBeforeCompile;A.key0=T.Material.prototype.customProgramCacheKey;
+    T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',ATM_GLSL.tone);
+    const sp=T.ShaderChunk.shadowmap_pars_fragment,sig='float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {',dl='getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );';
+    // shadows fade out over the outer part of the shadow box
+    A.shPars=sp.replace(sig,sig.replace('getShadow','getShadow0')).replace(/#endif\s*$/,sig+`
+	vec2 e = abs( shadowCoord.xy / shadowCoord.w - 0.5 ) * 2.0;
+	return mix( getShadow0( shadowMap, shadowMapSize, shadowBias, shadowRadius, shadowCoord ), 1.0, smoothstep( 0.7, 0.97, max( e.x, e.y ) ) );
+}
+#endif`);
+    A.lamb=T.ShaderChunk.lights_lambert_vertex.replace(dl,dl+'\n\t\tdirectLight.color *= atmSunVis;')}
+  T.Material.prototype.onBeforeCompile=atmHook;T.Material.prototype.customProgramCacheKey=atmKey;
+  const sd=new T.Vector3(...L.sun).normalize();
+  Object.assign(A,{on:true,T,renderer,scene,camera,root,mk,L,tier:-1,G:null,tiles:[],land:null,init:false,lastT:0,ema:16,slowT:0,dir:sd,
+    lx:new T.Vector3(0,1,0).cross(sd).normalize(),R:clamp((cruise||60)*2.1,120,260),tmp:new T.Vector3(),vigOp:-1,
+    u:{atmZen:{value:new T.Color(L.zen)},atmHor:{value:new T.Color(L.hor)},atmGlow:{value:new T.Color(L.glow)},atmSunDir:{value:sd},
+      atmHaze:{value:new T.Vector4(L.haze,L.fall,L.ref,camera.far*.62)},atmEdge:{value:new T.Vector4(size/2,camera.far*.97,0,0)},atmTime:{value:0}}});
+  A.ly=sd.clone().cross(A.lx);
+  renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=L.exp;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  // the scene keeps a fog object only so three.js switches haze on in the materials: atmHook draws the haze itself
+  scene.fog=new T.Fog(L.hor,1e8,2e8);
+  scene.add(A.hemi=new T.HemisphereLight(L.sky,L.gnd,L.hemiI));
+  const sun=A.sun=new T.DirectionalLight(L.sunCol,L.sunI);sun.position.copy(sd).multiplyScalar(1000);scene.add(sun,sun.target);
+  const sh=sun.shadow,R=A.R;sh.bias=-.0002;sh.normalBias=.5;sh.radius=1.5;Object.assign(sh.camera,{left:-R,right:R,top:R,bottom:-R,near:1,far:1900});sh.camera.updateProjectionMatrix();
+  // the sky dome: drawn after the solid things (so only where nothing else is), always at the far edge of the view
+  const su={atmSunCol:{value:new T.Color(L.sunCol)},atmGnd:{value:new T.Vector4(0,0,0,0)}},skyGeo=new T.SphereGeometry(10,32,16);
+  const dome=A.dome=new T.Mesh(skyGeo,new T.ShaderMaterial({uniforms:Object.assign({},A.u,su),vertexShader:ATM_GLSL.skyV,fragmentShader:ATM_GLSL.skyF,side:T.BackSide,depthWrite:false}));
+  dome.frustumCulled=false;dome.renderOrder=1e6;dome.userData.atm=1;scene.add(dome);
+  // what the planes' and trucks' paint reflects: this sky above and the ground's color below
+  {const es=new T.Scene(),gc=new T.Color(L.envGnd),em=new T.ShaderMaterial({uniforms:Object.assign({},A.u,su,{atmGnd:{value:new T.Vector4(gc.r,gc.g,gc.b,1)}}),vertexShader:ATM_GLSL.skyV,fragmentShader:ATM_GLSL.skyF,side:T.BackSide,depthWrite:false});
+    es.add(new T.Mesh(skyGeo,em));const pm=new T.PMREMGenerator(renderer);A.envRT=pm.fromScene(es,.02);VENV.set(renderer,A.envRT.texture);pm.dispose();em.dispose()}
+  A.lines=air?atmLines(T):null;if(A.lines) scene.add(A.lines);
+  const vg=A.vig=document.createElement('div');vg.style.cssText='position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(8,14,22,.5) 100%)';renderer.domElement.after(vg);
+  atmosTier(gfxTier())}
+// switch quality level (at the start, or when AUTO steps down)
+function atmosTier(t){const A=ATM;if(!A.on||A.tier===t) return;const G=GFX[t],r=A.renderer,sun=A.sun;A.tier=t;A.G=G;
+  r.setPixelRatio(Math.min(G.pr,innerWidth>900?2:1.5,devicePixelRatio||1));r.setSize(A.root.clientWidth,A.root.clientHeight);
+  sun.castShadow=G.shadow>0;
+  if(G.shadow){sun.shadow.mapSize.set(G.shadow,G.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  for(const tl of A.tiles) tl.m.receiveShadow=!!G.treeRecv;
+  A.treeD=G.treeD}
+// the land and water take the shadows of planes, buildings and trees. The ridges' own shadows (a ridge shading the valley
+// next to it) are worked out once here (atmBake) and baked into the ground's sunlight, so they cost nothing per frame
+function atmosLand(land,sea,hgt,n,size){const A=ATM,T=A.T,vis=atmBake(hgt,n,size,A.dir);A.land=land;land.receiveShadow=true;sea.receiveShadow=true;land.userData.atm=sea.userData.atm=1;
+  land.geometry.setAttribute('atmSunVis',new T.BufferAttribute(vis,1));land.material.userData.atmLand=1;
+  A.visAt=(x,z)=>{const gx=clamp((x/size+.5)*(n-1),0,n-1.001),gy=clamp((z/size+.5)*(n-1),0,n-1.001),x0=gx|0,y0=gy|0,tx=gx-x0,ty=gy-y0,i=y0*n+x0;
+    return (vis[i]*(1-tx)+vis[i+1]*tx)*(1-ty)+(vis[i+n]*(1-tx)+vis[i+n+1]*tx)*ty}}
+// round 8: the mountains' own shadows, worked out once when the mission loads. From every point of the ground, step toward the
+// sun across the height grid and see whether a ridge rises above the line to the sun; a ridge that only just pokes above it
+// gives a soft edge. Returns, for each grid point, how much of the sun it sees (0 to 1)
+function atmBake(hgt,n,size,sd){const vis=new Float32Array(n*n),cell=size/(n-1),hz=Math.hypot(sd.x,sd.z)||1,sx=sd.x/hz,sz=sd.z/hz,rise=sd.y/hz*cell,pen=.05*cell;
+  let top=0;for(let i=0;i<n*n;i++) if(hgt[i]>top) top=hgt[i];
+  for(let gy=0;gy<n;gy++) for(let gx=0;gx<n;gx++){const h0=hgt[gy*n+gx]+1.5;let v=1;
+    for(let s=1.5;v>0;s+=1){const x=gx+sx*s,y=gy+sz*s;if(x<0||y<0||x>n-1.001||y>n-1.001) break;const ry=h0+s*rise;if(ry>top) break;
+      const x0=x|0,y0=y|0,tx=x-x0,ty=y-y0,i=y0*n+x0,th=(hgt[i]*(1-tx)+hgt[i+1]*tx)*(1-ty)+(hgt[i+n]*(1-tx)+hgt[i+n+1]*tx)*ty;
+      if(th>ry-pen*s) v=Math.min(v,(ry-th)/(pen*s))}
+    vis[gy*n+gx]=Math.max(0,v)}
+  return vis}
+// round 8: the forest is split into square patches (one instanced draw each), so patches out of view or far away aren't drawn
+// and the shadow box only draws the trees near the plane. This also fixes an old bug: the one big instanced forest was culled
+// as if it were a single tree at the map's center, so the whole forest vanished whenever the map's center was out of view
+function instTiles(T,im,tile,scene){const n=im.count,ma=im.instanceMatrix.array,ca=im.instanceColor&&im.instanceColor.array,g0=im.geometry,B=new Map(),out=[];
+  if(!g0.boundingSphere) g0.computeBoundingSphere();const gr=g0.boundingSphere.radius+g0.boundingSphere.center.length();
+  for(let i=0;i<n;i++){const k=Math.floor(ma[i*16+12]/tile)+','+Math.floor(ma[i*16+14]/tile);let b=B.get(k);if(!b) B.set(k,b=[]);b.push(i)}
+  for(const list of B.values()){const g=new T.BufferGeometry();g.setIndex(g0.index);for(const a in g0.attributes) g.setAttribute(a,g0.attributes[a]);
+    const m=new T.InstancedMesh(g,im.material,list.length),mb=m.instanceMatrix.array,cb=ca?new Float32Array(list.length*3):null;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,sm=0;
+    list.forEach((i,j)=>{const o=i*16;mb.set(ma.subarray(o,o+16),j*16);if(cb){cb.set(ca.subarray(i*3,i*3+3),j*3);if(ATM.visAt){const f=.62+.38*ATM.visAt(ma[o+12],ma[o+14]);cb[j*3]*=f;cb[j*3+1]*=f;cb[j*3+2]*=f}}
+      const x=ma[o+12],y=ma[o+13],z=ma[o+14];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z);
+      sm=Math.max(sm,Math.hypot(ma[o],ma[o+1],ma[o+2]),Math.hypot(ma[o+4],ma[o+5],ma[o+6]))});
+    if(cb) m.instanceColor=new T.InstancedBufferAttribute(cb,3);
+    const c=new T.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),r=Math.hypot(x1-x0,y1-y0,z1-z0)/2+sm*gr;
+    g.boundingSphere=new T.Sphere(c,r);m.userData.tile=1;m.userData.atm=1;m.castShadow=true;m.receiveShadow=!!(ATM.G&&ATM.G.treeRecv);
+    scene.add(m);out.push({m,c,r})}
+  ATM.tiles=ATM.tiles.concat(out);return out}
+// speed streaks: thin lines that rush past the camera when you boost or fly near top speed (one draw)
+function atmLines(T){const N=48,R=seeded(23),L=[],pos=new Float32Array(N*6),col=new Float32Array(N*6);
+  for(let i=0;i<N;i++){const a=R()*6.283,r=3.4+R()*8;L.push({x:Math.cos(a)*r,y:Math.sin(a)*r*.7,z:-R()*82,len:4+R()*7});col.set([.85,.92,1,0,0,0],i*6)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));
+  const m=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,fog:false}));
+  m.frustumCulled=false;m.visible=false;m.renderOrder=8;m.userData.atm=1;m.userData.L=L;return m}
+// a new thing in the scene casts and takes shadows if it's solid and lit (bullets, flying bits and smoke don't). Any other
+// instanced mesh (boxes, rock pillars, giant obstacles) is drawn whatever the camera thinks (the culling bug above)
+function atmCast(o){if(!o.isMesh) return;if(o.isInstancedMesh&&!o.userData.tile) o.frustumCulled=false;
+  const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||(M&&(g===M.bitGeo||g===M.slugGeo||g===M.shotGeo||g===M.puffGeo||g===M.trGeo))) return;
+  if(!(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial||m.isMeshToonMaterial)||m.blending!==1||(m.transparent&&m.opacity<.98)) return;
+  // a thin two-sided part (a radar dish) would shade itself in stripes, so it casts a shadow but takes none
+  o.castShadow=true;o.receiveShadow=m.side!==2}
+// once a frame, just before the picture is drawn
+function atmosFrame(dt,fwd){const A=ATM;if(!A.on||!M||M.renderer!==A.renderer) return;
+  const cam=M.camera,P=M.P,now=performance.now(),iv=A.lastT?now-A.lastT:16;A.lastT=now;
+  // AUTO quality: if frames keep taking over about 38 ms (under 26 a second) for 2.5 seconds, step down a level and remember
+  // it on this device. The first 4 seconds don't count (that's when the shaders get built), and a single hitch (a new effect's
+  // shader being built mid-flight) counts as no worse than a 100 ms frame, so it can't push a fast device down on its own
+  if(iv<400){A.ema+=(Math.min(iv,100)-A.ema)*Math.min(1,iv/1000);
+    if(GFXS.mode==='auto'&&A.tier>0&&M.t>4){A.slowT=A.ema>38?A.slowT+iv/1000:0;
+      if(A.slowT>2.5){A.slowT=0;A.ema=16;GFXS.cap=A.tier-1;gfxSave();atmosTier(A.tier-1);feed('GRAPHICS: '+GFX[A.tier].name,'smoother on this device','')}}}
+  A.u.atmTime.value+=dt;
+  if(!A.init){A.init=true;const md=M.model;md.userData.atm=1;md.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.transparent)){o.castShadow=true;o.receiveShadow=false}})}
+  for(const o of A.scene.children) if(!o.userData.atm){o.userData.atm=1;o.traverse(atmCast)}
+  // trees: only the patches within reach are drawn
+  const cx=cam.position.x,cz=cam.position.z,D=A.treeD;
+  for(const t of A.tiles){const dx=t.c.x-cx,dz=t.c.z-cz,r=D+t.r;t.m.visible=dx*dx+dz*dz<r*r}
+  // the shadow box: on the ground a little ahead of the plane, moved only in whole shadow pixels so shadow edges don't crawl
+  const sun=A.sun;if(sun.castShadow){const R=A.R,f=A.tmp.set(P.x+fwd.x*R*.35,0,P.z+fwd.z*R*.35);f.y=M.heightAt(f.x,f.z);
+    const tx=2*R/sun.shadow.mapSize.x,a=Math.round(f.dot(A.lx)/tx)*tx,b=Math.round(f.dot(A.ly)/tx)*tx,c=f.dot(A.dir);
+    f.copy(A.lx).multiplyScalar(a).addScaledVector(A.ly,b).addScaledVector(A.dir,c);sun.target.position.copy(f);sun.position.copy(f).addScaledVector(A.dir,1000)}
+  // speed: streaks rushing past and a slightly darker screen edge, when you boost or fly near top speed
+  const k=M.v.cat==='air'?Math.max(P.boostK||0,clamp(((P.speed||0)/M.maxS-.86)/.14,0,1)*.5):0,ln=A.lines;
+  if(ln){const on=k>.03&&A.G.lines;ln.visible=on;
+    if(on){ln.position.copy(cam.position);ln.quaternion.copy(cam.quaternion);ln.material.opacity=.3*k;const pa=ln.geometry.attributes.position.array,mv=(P.speed||0)*1.2*dt;
+      ln.userData.L.forEach((l,i)=>{l.z+=mv;if(l.z>2) l.z-=84;pa[i*6]=pa[i*6+3]=l.x;pa[i*6+1]=pa[i*6+4]=l.y;pa[i*6+2]=l.z;pa[i*6+5]=l.z-l.len*(.6+k)});ln.geometry.attributes.position.needsUpdate=true}}
+  const vo=Math.round(k*10)/10*.7;if(vo!==A.vigOp){A.vigOp=vo;A.vig.style.opacity=vo}}
+// when the mission closes: put three.js back the way it was for the other screens
+function atmosStop(){const A=ATM;if(!A.key0) return;const T=window.THREE;
+  T.Material.prototype.onBeforeCompile=A.obc0;T.Material.prototype.customProgramCacheKey=A.key0;
+  if(A.renderer) VENV.delete(A.renderer);if(A.envRT) A.envRT.dispose();
+  Object.assign(A,{on:false,renderer:null,scene:null,camera:null,tiles:[],land:null,lines:null,vig:null,sun:null,dome:null,envRT:null})}
+// round 8: the terrain's meshes, built in this one place. Today it paints the elevation grid by height and slope; a later round
+// can swap in real-world terrain (finer heights, real ground colors) by changing only this function. The game only ever reads
+// heights through hgt and heightAt, so nothing else has to change. o: size (map width), n (grid points per side), hgt
+// (heights), elev (meters), water (1 for lake or river) and mk (the map). Returns the land and water meshes, plus the
+// geometry, colors and normals that the forest, the minimap and the radar read
+function terrainMeshes(T,o){const {size,n,hgt,elev,water,mk}=o;
+  const geo=new T.PlaneGeometry(size,size,n-1,n-1);geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position;for(let i=0;i<n*n;i++) pos.setY(i,hgt[i]);
+  geo.computeVertexNormals();
+  const nor=geo.attributes.normal,cols=new Float32Array(n*n*3),rr=seeded(7);
+  let nz=.5;
+  for(let i=0;i<n*n;i++){
+    const gx=i%n,gy=(i/n)|0;
+    const nearW=!water[i]&&((gx>1&&water[i-2])||(gx<n-2&&water[i+2])||(gy>1&&water[i-2*n])||(gy<n-2&&water[i+2*n]));
+    nz=nz*.85+rr()*.15;
+    const c=groundColor(mk,elev[i],nor.getY(i),mk==='tahoe'?(nearW||water[i]===1):water[i]===1,nz);
+    cols[i*3]=c[0];cols[i*3+1]=c[1];cols[i*3+2]=c[2];
+  }
+  geo.setAttribute('color',new T.BufferAttribute(cols,3));
+  const land=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}));
+  const wg=new T.PlaneGeometry(size,size,n-1,n-1);wg.rotateX(-Math.PI/2);
+  const wp=wg.attributes.position;
+  for(let i=0;i<n*n;i++) wp.setY(i,water[i]?hgt[i]+.6:hgt[i]-25);
+  wg.computeVertexNormals();
+  const sea=new T.Mesh(wg,new T.MeshPhongMaterial({color:mk==='tahoe'?0x2f8fd0:0x4f9a8a,shininess:90,specular:0xffffff,transparent:true,opacity:.9}));sea.material.userData.atmWater=1;
+  return {land,sea,geo,cols,nor}}
 const MWS=2.5,TREE_S=.38,VEH_S=.65,AIR_S=.85;
 function buildMission(v,mk,route,pilot,plan){
   // WS stretches the real map so lakes and canyons read at a believable size next to the vehicles
@@ -4644,33 +4956,16 @@ function buildMission(v,mk,route,pilot,plan){
   renderer.setSize(root.clientWidth,root.clientHeight);
   renderer.domElement.className='gl'; root.prepend(renderer.domElement);
   const scene=new T.Scene();
-  scene.fog=new T.Fog(mk==='moab'?0xffe3c2:0xf4ecdc,900,(mk==='moab'?2400:3000)*WS*.75);
   const camera=new T.PerspectiveCamera(66,root.clientWidth/root.clientHeight,.5,5000*WS);
   camera.rotation.order='YXZ';
-  scene.add(new T.HemisphereLight(0xd6ecff,0x8a6a4a,.7));
-  const sun=new T.DirectionalLight(0xfff1d6,.8);sun.position.set(.6,1,.4);scene.add(sun);
+  // round 8: the sky, the haze, the sunlight and the shadows (see atmosStart)
+  atmosStart(T,renderer,scene,camera,mk,root,size,cruise,v.cat==='air');
   toonMat(T,0);
 
-  // terrain: smooth shaded, painted by elevation and slope
-  const geo=new T.PlaneGeometry(size,size,n-1,n-1);geo.rotateX(-Math.PI/2);
-  const pos=geo.attributes.position;for(let i=0;i<n*n;i++) pos.setY(i,hgt[i]);
-  geo.computeVertexNormals();
-  const nor=geo.attributes.normal,cols=new Float32Array(n*n*3),rr=seeded(7);
-  let nz=.5;
-  for(let i=0;i<n*n;i++){
-    const gx=i%n,gy=(i/n)|0;
-    const nearW=!water[i]&&((gx>1&&water[i-2])||(gx<n-2&&water[i+2])||(gy>1&&water[i-2*n])||(gy<n-2&&water[i+2*n]));
-    nz=nz*.85+rr()*.15;
-    const c=groundColor(mk,elev[i],nor.getY(i),mk==='tahoe'?(nearW||water[i]===1):water[i]===1,nz);
-    cols[i*3]=c[0];cols[i*3+1]=c[1];cols[i*3+2]=c[2];
-  }
-  geo.setAttribute('color',new T.BufferAttribute(cols,3));
-  scene.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true})));
-  const wg=new T.PlaneGeometry(size,size,n-1,n-1);wg.rotateX(-Math.PI/2);
-  const wp=wg.attributes.position;
-  for(let i=0;i<n*n;i++) wp.setY(i,water[i]?hgt[i]+.6:hgt[i]-25);
-  wg.computeVertexNormals();
-  scene.add(new T.Mesh(wg,new T.MeshPhongMaterial({color:mk==='tahoe'?0x2f8fd0:0x4f9a8a,shininess:90,specular:0xffffff,transparent:true,opacity:.9})));
+  // terrain: smooth shaded, painted by elevation and slope (round 8: built by terrainMeshes, the one place a later round
+  // swaps in real-world terrain)
+  const TM=terrainMeshes(T,{size,n,hgt,elev,water,mk}),geo=TM.geo,nor=TM.nor,cols=TM.cols;
+  scene.add(TM.land,TM.sea);atmosLand(TM.land,TM.sea,hgt,n,size);
   // every tree and rock pillar is noted in 40-unit buckets, so a plane flying low can tell when it clips one
   const TG=new Map(),tgAdd=(x,z,y0,top,r)=>{const key=Math.floor(x/40)*100003+Math.floor(z/40);let a=TG.get(key);if(!a) TG.set(key,a=[]);a.push(x,z,y0,top,r)};
   // layered pines (Tahoe) or juniper clumps (Moab), one instanced draw call
@@ -4702,7 +4997,7 @@ function buildMission(v,mk,route,pilot,plan){
     }
     for(const w of walls){const y0=heightAt(w.x,w.z)-.4;dm.position.set(w.x,y0,w.z);dm.scale.set(w.s*1.15,w.s,w.s*1.15);dm.rotation.y=R()*6;dm.updateMatrix();im.setMatrixAt(k,dm.matrix);
       const lt=.72+R()*.22;col.setRGB(lt*.9,lt,lt*.88);im.setColorAt(k,col);k++;tgAdd(w.x,w.z,y0,y0+w.s*3.65,w.s*1.15)}
-    im.count=k;scene.add(im);}
+    im.count=k;instTiles(T,im,800,scene);}
   if(mk==='moab'){[['Delicate Arch',34],['Fiery Furnace',26]].forEach(([nm,r])=>{const p=g2w(...markP(nm));const a=new T.Mesh(new T.TorusGeometry(r,r*.22,10,24,Math.PI),toonMat(T,0xc9653c));a.position.set(p.x+40,heightAt(p.x+40,p.z)-2,p.z);a.rotation.y=.6;scene.add(a)});
     const br=g2w(...markP('Balanced Rock')),by=heightAt(br.x+30,br.z);const base=new T.Mesh(rockGeo(T,7),toonMat(T,0xffffff,{vertexColors:true,flatShading:true}));base.scale.set(10,40,10);base.position.set(br.x+30,by,br.z);scene.add(base);
     const bg=new T.IcosahedronGeometry(14,1),bp=bg.attributes.position,bj=new Map(),BR=seeded(9);
@@ -4809,8 +5104,10 @@ function buildMission(v,mk,route,pilot,plan){
       L.forEach((o,i)=>{d.position.set(o.x,o.y0,o.z);if(kd==='tower') d.scale.set(o.R,o.H,o.R);else d.scale.setScalar(o.H);d.rotation.y=i*2.1+.4;d.updateMatrix();im.setMatrixAt(i,d.matrix)});scene.add(im)}}
   // the course on the map: a road cut into the terrain, or a lane of rings in the sky or on the water
   const CP=s=>coursePoint(course.pts,s);
-  if(v.cat==='ground'){scene.add(new T.Mesh(ribbon(T,course.pts,ROAD_HALF+5,-.2,30),new T.MeshLambertMaterial({color:mk==='moab'?0xb88a5a:0x9a8566,side:T.DoubleSide})));
-    scene.add(new T.Mesh(ribbon(T,course.pts,ROAD_HALF,-.08,30),new T.MeshLambertMaterial({map:roadTex(T),side:T.DoubleSide})))}
+  // the road and its shoulders lie flat on the ground: they take the shadows of the cars and trees but cast none themselves
+  if(v.cat==='ground'){const flat=(g,m)=>{const r=new T.Mesh(g,m);r.receiveShadow=true;r.userData.atm=1;scene.add(r)};
+    flat(ribbon(T,course.pts,ROAD_HALF+5,-.2,30),new T.MeshLambertMaterial({color:mk==='moab'?0xb88a5a:0x9a8566,side:T.DoubleSide}));
+    flat(ribbon(T,course.pts,ROAD_HALF,-.08,30),new T.MeshLambertMaterial({map:roadTex(T),side:T.DoubleSide}))}
   // planes: the final target sits right on the lane, and the lane dives at it, so flying the boxes lines up the shot
   const gk=v.cat==='air'?clamp(cruise/90,1,1.7):1,gw=30*gk,gh=20*gk;
   const atk=v.cat==='air'&&type!=='rally'?{sR:course.end-(type==='strike'?240:180),sB:course.end-100}:null;
@@ -4904,12 +5201,13 @@ function buildMission(v,mk,route,pilot,plan){
   P.y=v.cat==='air'?(s0p?s0p.y:heightAt(P.x,P.z)+90):heightAt(P.x,P.z);
   M={v,mk,type,armed:true,realArmed:armed,renderer,scene,camera,stops,idx:0,P,FM,tier,cruise,course,foes:[],orbs:[],fx:[],sp:[],loot:[],enc,encI:0,lane,laneMesh,ringK,gw,gh,lri:0,gateRun:0,score:0,scoreMax,combo:1,ci:0,prog:0,off:0,offD:0,shake:0,drones:[],shots:[],bits:[],puffs:[],flash:0,ko:0,hits:0,photos:0,cam:'chase',intro:3.2,input:{x:0,y:0,fire:false},keys:{},t:0,last:performance.now(),done:false,spawned:false,fireCd:0,raf:0,
     maxS,heightAt,waterAt,size,root,lastBonk:-9,model,ringMat,ringNext,kit:foeKit(T,renderer),fxSph:new T.SphereGeometry(1,12,8),fxRing:new T.RingGeometry(.82,1,40),orbGeo:new T.SphereGeometry(1.5,12,8),orbMat:new T.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),orbGood:new T.MeshBasicMaterial({color:0x7ff0f3,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),shotGeo:VW.rocket?new T.CylinderGeometry(.35,.35,2.6,8).rotateX(Math.PI/2):v.cat==='air'?new T.BoxGeometry(.45,.45,1):new T.BoxGeometry(.32,.32,1),shotMat:new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
-    puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xffcfa8,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;scene.add(f);return f})(),
+    puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xffcfa8,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;f.add(atmGlow(T,0xffb070,5,.5));scene.add(f);return f})(),
     beam:VW.beam?(()=>{const b=new T.Mesh(new T.CylinderGeometry(.25,.25,1,6,1,true).rotateX(Math.PI/2).translate(0,0,.5),new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));b.visible=false;scene.add(b);return b})():null,wpn:VW,heat:0,hot:false,gunSide:0,guns:v.cat==='air'?model.userData.guns||null:null,msl:mslCount(v),mslMax:mslCount(v),missiles:[],mslCd:0,mslShot:0,mslHits:0,mslMesh:v.cat==='air'?mslMesh(T):null,armMul:1/(1+.25*(VU.arm-1))/condMul(v),intel:0,bitGeo:new T.BoxGeometry(1.4,1.4,1.4),bitMat:toonMat(T,0x9a6a3a),VEX,minElev:t.min,low:!!course.low,run,radarUp:42+gh,radar:0,spotted:0,arch,treeGrid:course.low?TG:null,radarMesh,
     obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?GUN_AMMO:0,ammo:v.cat==='air'&&!VW.beam?GUN_AMMO:0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
     slugMat:VW.gun&&v.cat==='air'?new T.MeshPhongMaterial({color:0x9aa1a8,specular:0xffffff,shininess:110,emissive:0x1e2226}):null,
     trGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.36,.14,1,6).rotateX(Math.PI/2):null,trMat:new T.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
-    trCoreMat:new T.MeshBasicMaterial({color:0xffe9d6,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false})};
+    trCoreMat:new T.MeshBasicMaterial({color:0xffe9d6,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}),
+    trGlow:atmGlowMat(T,0xff7a33,.5),orbGlow:atmGlowMat(T,0xff8a2a,.55),orbGlowGood:atmGlowMat(T,0x7ff0f3,.55)};
   {const mm=$('#minimap'),g=mm.getContext('2d'),img=g.createImageData(160,160);
     for(let y=0;y<160;y++)for(let x=0;x<160;x++){const gi=Math.min(n-1,Math.round(y*(n-1)/159))*n+Math.min(n-1,Math.round(x*(n-1)/159));
       const c=water[gi]?hex(mk==='tahoe'?0x2f8fd0:0x4f9a8a):groundColor(mk,elev[gi],nor.getY(gi),false,.5);
@@ -5405,7 +5703,7 @@ function missionLoop(now){
       M.fireCd=twin?(W.rocket||W.pierce?clamp(W.rate/2,.035,1):gunCadence(W)*rnd(.94,1.06)):W.rate;
       if(M.ammoMax){M.ammo--;M.ammoUsed=(M.ammoUsed||0)+1;if(M.ammo===100){feed('AMMO LOW','100 rounds left','bad');sfx('tick')}ammoUI()}
       const slug=!!M.slugMat&&M.shotN++%GUN_TRACER!==0,tr=!slug&&!!M.trGeo;let s;
-      if(tr){s=new T.Mesh(M.trGeo,M.trMat);const core=new T.Mesh(M.trGeo,M.trCoreMat);core.scale.set(.42,.42,.55);core.position.z=.22;s.add(core)}
+      if(tr){s=new T.Mesh(M.trGeo,M.trMat);const core=new T.Mesh(M.trGeo,M.trCoreMat);core.scale.set(.42,.42,.55);core.position.z=.22;s.add(core);const gw=new T.Sprite(M.trGlow);gw.scale.setScalar(4.2);gw.position.z=.3;s.add(gw)}
       else s=new T.Mesh(slug?M.slugGeo:M.shotGeo,slug?M.slugMat:M.shotMat);
       s.position.copy(muzzle);M.scene.add(s);sfx(W.gun||twin&&!W.rocket?'gun':'pew');
       const mvW=W.mv/4*(W.gun&&air?GUN_FAST:1),aim=twin?me.clone().addScaledVector(fwd,GUN_CROSS).sub(muzzle).normalize():fwd,sv=W.rocket?aim.clone().multiplyScalar(mvW*.25).add(ownV):aim.clone().multiplyScalar(mvW).add(ownV);
@@ -5466,6 +5764,7 @@ function missionLoop(now){
   drawHUD(fwd,lead);
   if(P.hull<=0) return finishMission(false);
   hudMission(st,dist);
+  atmosFrame(dt,fwd);
   M.renderer.render(M.scene,M.camera);
 }
 // ---------- planes: gun heat and heat-seeking missiles ----------
@@ -5481,7 +5780,7 @@ function mslMesh(T){const g=new T.Group(),L=(c,o)=>new T.MeshPhongMaterial(Objec
   const fins=(w,h,z,mat)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,f=new T.Mesh(new T.BoxGeometry(.025,h,w),mat);f.position.set(Math.cos(a)*(.13+h/2),Math.sin(a)*(.13+h/2),z);f.rotation.z=a-Math.PI/2;g.add(f)}};
   fins(.28,.2,-1.05,gray);fins(.5,.34,1.04,gray);
   const fl=new T.Group(),plume=(r,len,c,op)=>{const m=new T.Mesh(new T.ConeGeometry(r,len,10),new T.MeshBasicMaterial({color:c,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false}));m.rotation.x=Math.PI/2;m.position.z=len/2;fl.add(m)};
-  plume(.2,1.1,0xff7a2a,.8);plume(.1,.62,0xfff2dc,1);fl.position.z=1.48;fl.visible=false;g.add(fl);g.scale.setScalar(1.4);
+  plume(.2,1.1,0xff7a2a,.8);plume(.1,.62,0xfff2dc,1);{const gs=atmGlow(T,0xff8a3a,2.4,.6);gs.position.z=.45;fl.add(gs)}fl.position.z=1.48;fl.visible=false;g.add(fl);g.scale.setScalar(1.4);
   return g}
 const aimLive=a=>a.e?a.e.state==='live':a.t?!!a.t.alive:false,aimKey=a=>a.e||a.t,aimHot=a=>!(a.e&&(a.e.kind==='balloon'||a.e.kind==='crate'));
 // the seeker: the closest bad guy inside its cone, counting ones straight ahead as closer. It's a heat seeker, so it
@@ -5789,7 +6088,7 @@ function closeMission(){
   cancelAnimationFrame(M.raf);
   window.removeEventListener('keydown',M.onKey);window.removeEventListener('keyup',M.onKey);window.removeEventListener('resize',missionResize);
   M.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&m.map!==GRAD)m.map.dispose();m.dispose()})}});
-  M.renderer.dispose();M=null;
+  atmosStop();M.renderer.dispose();M=null;
   const r=$('#mission');r.hidden=true;r.innerHTML='';document.body.classList.remove('in-mission');
   missionOrient(false);
 }
@@ -6109,6 +6408,8 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='code-copy'){const t=$('#code-box');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Save code copied!','ok'),()=>{try{document.execCommand('copy');toast('Save code copied!','ok')}catch(err){toast('Select the text and copy it by hand.')}})}
   else if(a==='code-in'){openSheet('Load a save code',`<div class="muted">Paste a save code. This replaces the base on this device${CLOUD.ready?' and updates its cloud save':''}.</div><textarea id="code-in" style="width:100%;height:120px;font-size:10px;background:#11161b;color:var(--text);border-radius:8px;border:1px solid var(--line,#333);padding:6px"></textarea><button class="btn primary" data-act="code-apply">LOAD THIS BASE</button>`)}
   else if(a==='code-apply'){try{const s0=JSON.parse(decodeURIComponent(escape(atob($('#code-in').value.trim()))));if(!(s0.v>=1&&s0.v<=3)||!s0.crew) throw 0;S=migrate(s0);save();unlock(S.cmd.name);cloudSave().finally(()=>location.reload())}catch(err){toast('That code did not work. Check you copied all of it.','bad')}}
+  else if(a==='gfx'){GFXS.mode=GFXS.mode==='auto'?2:GFXS.mode===0?'auto':GFXS.mode-1;if(GFXS.mode==='auto') GFXS.cap=2;gfxSave();b.textContent=gfxLabel();
+    toast(GFXS.mode==='auto'?'Graphics: AUTO picks the best look this device can keep smooth.':['Graphics: LOW. No shadows, smoothest on older devices.','Graphics: MEDIUM. Shadows near your plane.','Graphics: HIGH. The sharpest shadows (uses more battery).'][GFXS.mode],'ok')}
   else if(a==='privacy'){openSheet('Privacy and help',`<div class="muted">BASED Commander does not collect any personal information.</div><ul class="muted" style="margin:0;padding-left:18px;line-height:1.5"><li>No ads, no accounts, no trackers and no in-app purchases. Game money is pretend.</li><li>Your base is saved on this device. We can't see it.${CLOUD.ready?' On claude.ai it is also kept in the game\'s cloud save under your claude.ai sign-in.':''}</li><li>A SAVE CODE holds your base and Commander name. It only goes where you paste it.</li></ul><div class="muted">Full privacy policy: basedcommander.com/privacy<br>Questions or bugs: support@basedcommander.com</div><button class="btn" data-act="policy-gate">OPEN THE FULL POLICY (GROWN-UPS)</button>`)}
   else if(a==='policy-gate'){const W=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];const x=13+Math.floor(Math.random()*7),y=6+Math.floor(Math.random()*4);GATE=x*y;openSheet('Grown-ups only',`<div class="muted">This opens the privacy policy on basedcommander.com. A grown-up can type the answer in numbers:</div><b style="font-size:17px">What is ${W[x]} times ${W[y]}?</b><input id="gate-ans" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Answer" style="width:100%;box-sizing:border-box;font:600 18px var(--font-body);padding:10px 12px;border-radius:10px;background:#11161b;color:var(--text);border:1px solid var(--glass-line)"><button class="btn primary" data-act="policy-open">OPEN THE POLICY</button>`)}
   else if(a==='policy-open'){const v=(($('#gate-ans')||{}).value||'').trim();if(GATE&&v===String(GATE)){GATE=0;closeSheet();window.open('https://basedcommander.com/privacy/','_blank')}else toast('Not quite. This part is for grown-ups.','bad')}
@@ -6137,7 +6438,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#mapview [data-a
   else if(a==='mfar'){const f=MAP_FAR[mapReg()][+b.dataset.i];openSheet(esc(f.name),`<div class="muted">${esc(f.note)}</div>`)}});
 $('#b-recruit').onclick=()=>{if(S) recruitSheet()};
 $('#b-gear').onclick=()=>openSheet('Settings',`<div class="muted">${esc(cmdName(S.cmd.name))} · ${esc(FACTIONS[S.faction].name)} · Battles won: ${S.wins} · Clones caught: ${S.caught} · Outposts found: ${Object.keys(S.found||{}).length}</div>
-  ${eraLadder()}<div class="muted" style="font-size:12px">BASED Commander v2.0${SANDBOX?' · SANDBOX MODE (separate test save)':''}. </div><div class="muted" style="font-size:12px">${cloudStatus()}</div>${sandboxPanel()}<div class="row"><button class="btn" data-act="code-out">SAVE CODE</button><button class="btn" data-act="code-in">LOAD CODE</button></div><button class="btn" data-act="privacy">PRIVACY AND HELP</button><button class="btn" data-act="lock">LOCK BASE (back to the start screen)</button><button class="btn danger" data-act="reset">START A NEW BASE</button>`);
+  ${eraLadder()}<div class="muted" style="font-size:12px">BASED Commander v2.0${SANDBOX?' · SANDBOX MODE (separate test save)':''}. </div><div class="muted" style="font-size:12px">${cloudStatus()}</div>${sandboxPanel()}<div class="row"><button class="btn" data-act="code-out">SAVE CODE</button><button class="btn" data-act="code-in">LOAD CODE</button></div><button class="btn" data-act="gfx">${gfxLabel()}</button><button class="btn" data-act="privacy">PRIVACY AND HELP</button><button class="btn" data-act="lock">LOCK BASE (back to the start screen)</button><button class="btn danger" data-act="reset">START A NEW BASE</button>`);
 document.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.ic)));
 $('#b-gear').innerHTML=icon('gear');
 
