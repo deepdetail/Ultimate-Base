@@ -650,8 +650,8 @@ Asked for (lighting and atmosphere only, no real-world terrain yet):
 ## Round 9 (December 23), J and Phoenix: the map as the launch screen, and step upgrades
 Asked for (a small first pass):
 1. **Merge the Hangar map with mission progression, Sky Force style.** Launching from the Hangar shows a map of the mission path, each town a node that unlocks when the one before is cleared, and launching flies you to that spot.
-2. **Capture after a win.** J floated a team going in to capture the base after you fly in. Still open, so for now capture happens automatically after a won mission (a marker flip or short cutscene), easy to change later.
-3. **Step upgrades like Sky Force and Metal Storm:** level separate parts of each plane or vehicle in small steps (armor, engine, gun damage and fire rate, missiles and so on) with rising costs paid in mission cash. Per vehicle for now; shared is still open.
+2. **Capture after a win.** J floated a team going in to capture the base after you fly in. It was open at first, so capture was automatic. John's answer later the same day: "the ground team is separate", so it is now its own step after the flight (below).
+3. **Step upgrades like Sky Force and Metal Storm:** level separate parts of each plane or vehicle in small steps (armor, engine, gun damage and fire rate, missiles and so on) with rising costs paid in mission cash. Per vehicle, which John confirmed: "each vehicle has its own upgrade".
 
 - **The map is the launch screen for plane missions:**
   - In the Hangar, LAUNCH MISSION on a plane now opens the road map instead of the mission card. A bar along the bottom shows the next mission ("Mission 3 of 7, Yerington"), its difficulty, what's new in it, the seven progress dots, BRIEFING (the old mission card, unchanged) and FLY.
@@ -659,10 +659,12 @@ Asked for (a small first pass):
   - The towns were already nodes that unlock in order (round 6) and only the next one can be flown. That stays: taken towns show your marker, the next town pulses with the gang's picture, later ones are numbered.
   - It works on every city: the home road, the road from Las Vegas (the second map page) and the last city's ring of towns. When a city is cleared, the bar offers a patrol plus a FLY FROM button for the next city, which switches base and shows that city's first mission.
   - Cars and boats, and the homes with no road map yet (Atlantis, Sky Vegas), still open the mission card. The MAP button on the main screen opens the map as before, without the launch bar.
-- **Capture after a win (automatic for now):**
-  - The win rule is unchanged: a plane mission that knocks out its outpost takes the town.
-  - The results screen now has SEE YOUR TEAM TAKE (the town). The map opens on that town with the gang's marker ringed in red ("Your team is on the way"). A YOUR TEAM marker drives in from the last town, the marker flips to yours with a CAPTURED! stamp, then the next town lights up and starts pulsing. About two and a half seconds, and the launch bar underneath is ready to FLY the next mission in the same plane.
-  - It is a cutscene only, in one function (mapCapture) with one timeline, so a playable ground assault can replace it later without touching the campaign.
+- **The ground team takes the town, a separate step after the flight:**
+  - The win rule for the flight is unchanged: knock out the outpost. That now leaves the town marked "outpost down" (ringed in red on the map), and the campaign waits there. The town only becomes yours, and the next one only unlocks, when you send the ground team in.
+  - SEND THE GROUND TEAM is on the results screen, on the map's launch bar (SEND TEAM in place of FLY), on the town's card when you tap it on the map, and on the mission card. You can send the team straight away or come back to it later.
+  - On the map a YOUR TEAM marker drives in from the last town, the town flips to yours with a CAPTURED! stamp, and the next town lights up, about two and a half seconds. The bonus for clearing a city is paid at that moment, not at the end of the flight. Where there's no road map yet (Atlantis, Sky Vegas), the button takes the town at once.
+  - Each city keeps its own waiting town, so switching base cities never loses one, and a plane can't fly past a waiting town: launching sends the team instead.
+  - A simple first version: there's no fight and nothing to lose yet. The step is in two functions (teamGo, which picks where it plays, and teamTake, which hands over the town), so a playable capture can drop in later.
   - The results screen also has UPGRADE THE (plane), which goes straight to its upgrades, after a loss too.
 - **Step upgrades** (the vehicle's page in the Hangar):
   - Each vehicle levels its own parts in small steps, paid with mission cash. Each step costs 40 percent more than the one before, so the tenth costs about 20 times the first. No Hangar level is needed any more (it was Level 4).
@@ -679,12 +681,13 @@ Asked for (a small first pass):
   - Selling gives back half of what the steps cost. (The old rule paid a share of the plane's price per stage, which with cheap steps would have let you upgrade, sell and make a profit.) Upgrades still raise the vehicle's power for raids.
 - **Measured in the headless simulation:**
   - What a mission gets: a stock F-16 starts with normal damage, 8 missiles and 500 rounds. Maxed, it takes half damage, its guns do double, fire 1.5 times as fast (12 shots against 8 or 9 in the same 0.8 seconds of held trigger, frame steps blur the exact ratio), it carries 14 missiles and 1,000 rounds, and its top speed is 1.2 times. One gun hit on the outpost: 1 stock, 1.5 at step 5, 2 at step 10.
-  - Flows checked with no errors: launch from the Hangar, BRIEFING, FLY from the map and from the briefing, the flight across the map, a won mission, the capture, the plain MAP button, a car launch, all three city pages, the cleared city button, Atlantis (falls back to the mission card), buying steps, a broke player, an old save, and phone screens in landscape and portrait.
+  - Flows checked with no errors: launch from the Hangar, BRIEFING, FLY from the map and from the briefing, the flight across the map, a won mission, the town waiting for the team, sending it from each of its four buttons (a second tap while it drives does nothing), the Las Vegas assault paying its bonus when the team takes it, the plain MAP button, a car launch, all three city pages, the cleared city button, Atlantis (falls back to the mission card), buying steps, a broke player, an old save, and phone screens in landscape and portrait.
   - **Stock planes fly the same as before:** the scripted pilot flew Lake Tahoe mission 4 (Cessna) and Moab mission 3 (F-16) on round 8's build and this one. Tahoe: 39 of 39 targets and three stars on both. Moab, four runs on each build: 19 to 22 of 36 targets on round 8's and 17 to 20 on this one, the outpost down every time, about $110,000 to $140,000 a run and 58 to 88 seconds on both. The layout changes a little on every run of either build, so only the spread compares.
   - **Maxed F-16** (three runs): about 55 seconds every time (the faster engine), 18 to 22 targets, $121,000 to $145,000, and 680 to 785 of its 1,000 rounds left over. The scripted pilot dodges well, so the armor never came into it.
 
 ### Next for the map and upgrades
-- **Open for J and Phoenix:** a playable ground capture (the team idea) or keep the cutscene; shared or per vehicle upgrades; whether taken towns can be replayed (today only patrols, once a city is cleared).
+- **Answered by John:** upgrades stay per vehicle, and the ground team is its own step (done in its simple form).
+- **Open for J and Phoenix:** what the ground team should be next: picked from your crew, driving a vehicle from the Hangar, a short fight it can lose, or a few seconds of flying cover while it goes in. Also whether taken towns can be replayed (today only patrols, once a city is cleared).
 - **Prices after real play:** how many missions a step should take. These are a first guess.
 - Maybe: a short sound for the capture, a dotted flight path drawn ahead of the plane, and an UPGRADES button on the launch bar.
 

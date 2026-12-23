@@ -161,11 +161,11 @@ input[type=text],input[type=password]{width:100%;background:var(--gm-950);border
 #mapview .mlaunch .btn{width:auto;margin:0}#mapview .mlaunch .btn.primary{min-width:130px;font-family:var(--font-display)}
 @media (max-width:560px){#mapview .mlaunch .btn{flex:1}}
 #mapview .mteam{position:absolute;transform:translate(-50%,-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;color:#7FF0F3;font:800 10px/1 var(--font-display,system-ui);text-shadow:0 1px 3px #000;filter:drop-shadow(0 2px 2px #000)}#mapview .mteam .ic{width:26px;height:26px}
-#mapview .mpin.capt-pre .dot{border-color:#ff4d5e;box-shadow:0 0 0 4px rgba(255,77,94,.3)}#mapview .mpin.capt .dot{animation:mflip .8s ease-out}
+#mapview .mpin.hold .dot{border-color:#ff4d5e;box-shadow:0 0 0 4px rgba(255,77,94,.3);animation:none}#mapview .mpin.capt .dot{animation:mflip .8s ease-out}
 @keyframes mflip{0%{transform:rotateY(90deg) scale(1.4)}55%{transform:rotateY(0) scale(1.4);box-shadow:0 0 0 10px rgba(47,212,217,.35)}100%{transform:none}}
 #mapview .mpin .stamp{position:absolute;bottom:100%;margin-bottom:4px;background:#2fd4d9;color:#06282a;font:800 12px/1 var(--font-display,system-ui);padding:4px 8px;border-radius:6px;white-space:nowrap;text-shadow:none;animation:mstamp 3.2s ease-out forwards}
 @keyframes mstamp{0%{transform:scale(2.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
-#mapview .mpin.capt-wait .dot{animation:none;border-color:#8A939E}#mapview .mpin.unlock .dot{animation:mpop .5s ease-out,mpulse 1.6s ease-in-out .5s infinite}
+#mapview .mpin.unlock .dot{animation:mpop .5s ease-out,mpulse 1.6s ease-in-out .5s infinite}
 @keyframes mpop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:none}}
 .opt.step .upbar i{width:auto;flex:1;max-width:12px}
 #viewbtn b{font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:.14em;background:linear-gradient(180deg,#fff,#C9D1D9 45%,#8A939E 55%,#e6edf3);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -3031,14 +3031,24 @@ function campMission(){const C=camp(),c=C.city,ch=cityChain(),i=ch.indexOf(c),st
   const tr=cityTerrain(c),om=obstMenu(d,k,tr),op=obstMenu(dPrev,k?k-1:6,tr),of=[];
   if(om.walls>op.walls) of.push(om.walls>1?'two walls to fly over':'a wall to fly over');if(om.gaps>op.gaps) of.push(om.gaps>1?'two walls with gaps':'a wall with a gap (or a bridge) to fly through');
   if(om.tunnel&&![...Array(i*7+k)].some((_,j)=>obstMenu(Math.floor(j/7)+j%7/7,j%7,cityTerrain(ch[Math.floor(j/7)])).tunnel)) of.push('a short tunnel');
-  return {city:c,i,k,won,done,stop:stops[k],stops,d,tier:campTier(d),terrain:tr,newFeat:done?[]:[...CAMP_FEATS.filter(([t])=>t<=d&&t>dPrev).map(f=>f[1]),...of]}}
-// a plane mission that knocked out its outpost moves you one stop down the road; the seventh opens the next city
+  return {city:c,i,k,won,done,hold:!done&&!!(C.hold&&C.hold[c]===k),stop:stops[k],stops,d,tier:campTier(d),terrain:tr,newFeat:done?[]:[...CAMP_FEATS.filter(([t])=>t<=d&&t>dPrev).map(f=>f[1]),...of]}}
+// a plane mission that knocked out its outpost moves you one stop down the road; the seventh opens the next city.
+// Round 9: the move happens when the ground team takes the town (teamTake), a separate step after the flight
 function campAdvance(plan){const C=camp(),c=plan.city;if(plan.done||(C.st[c]||0)!==plan.k) return null;C.st[c]=plan.k+1;
   const next=cityChain()[plan.i+1];
   if(C.st[c]>=7){if(next) C.open[next]=true;return {stop:plan.stop,opened:next||null,cleared:c,bonus:50000*(plan.i+1)}}
   return {stop:plan.stop,next:cityStops(c)[C.st[c]]}}
+// a won flight leaves the outpost down and the town waiting for your ground team (one per city)
+function campHold(plan){const C=camp(),c=plan.city;if(plan.done||(C.st[c]||0)!==plan.k) return null;C.hold=C.hold||{};C.hold[c]=plan.k;return {stop:plan.stop,hold:true}}
+// the ground team takes the town: the campaign moves on, a cleared city pays its bonus
+function teamTake(c){const C=camp();if(!C.hold||C.hold[c]==null) return null;const k=C.hold[c],ch=cityChain();delete C.hold[c];
+  const adv=campAdvance({city:c,i:ch.indexOf(c),k,done:false,stop:cityStops(c)[k]});if(!adv){save();return null}
+  if(adv.bonus) S.res.credits+=adv.bonus;S.xp+=20;save();updateHUD();const s=adv.stop,nm=s.assault?CITY[s.assault].name:s.where;
+  toast(adv.opened?`Your team took ${nm}! Fly from ${CITY[adv.opened].name} next (+${money(adv.bonus)} for clearing ${CITY[adv.cleared].name}).`:adv.cleared?`Your team took ${nm}! ${CITY[adv.cleared].name} is cleared (+${money(adv.bonus)}).`:`Your team took ${nm}!`,'ok');return adv}
 const campTitle=P=>P.done?`Patrol · ${P.stop.where}`:`Mission ${P.k+1} of 7 · ${P.stop.assault?'Assault on '+CITY[P.stop.assault].name:P.stop.where}`;
 function campCard(P){const city=CITY[P.city],won=Math.min(7,P.won),nxt=cityChain()[P.i+1];
+  if(P.hold) return `<div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<won?'on':j===P.k?'next':''}"></i>`).join('')}</div>
+    <div class="muted">${P.stop.assault?'The gang fortress':'The outpost'} at ${esc(P.stop.assault?CITY[P.stop.assault].name:P.stop.where)} is down. Send your ground team in to take the town.${P.k<6?` Then fly mission ${P.k+2} of 7.`:''}</div>`;
   return `<div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<won?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div>
     <div class="muted" style="font-size:12px">${esc(city.name)}${nxt?' to '+esc(CITY[nxt].name):' patrols'}: ${won} of 7 missions won.</div>
     <div class="muted">${P.done?`${esc(city.name)} is cleared. Fly a patrol to keep the gang away from ${esc(P.stop.where)}.${P.i===2?' More cities come in later updates.':''}`
@@ -3047,6 +3057,7 @@ function campCard(P){const city=CITY[P.city],won=Math.min(7,P.won),nxt=cityChain
     <div class="label">Difficulty: ${P.tier.name}</div>${P.newFeat.length?`<div class="muted" style="font-size:12px">New this mission: ${esc(P.newFeat.join(', '))}.</div>`:''}`}
 // what a mission did for the campaign, for the summary
 function campDone(adv,plan,missed){if(!plan) return '';
+  if(adv&&adv.hold){const s=adv.stop;return `<div class="muted"><b>${s.assault?'The gang fortress':'The outpost'} at ${esc(s.assault?CITY[s.assault].name:s.where)} is down!</b> Send your ground team in to take the town. You can do it now or later from the map.</div>`}
   if(adv&&adv.opened) return `<div class="li"><span class="thumb icon">${icon('plane')}</span><span class="grow"><b>${esc(CITY[adv.opened].name)} is open!</b><span>You won all 7 missions from ${esc(CITY[adv.cleared].name)} (+${money(adv.bonus)}). Fly from ${esc(CITY[adv.opened].name)} to keep going down the road.</span></span></div><button class="btn" data-act="mcity" data-c="${adv.opened}">FLY FROM ${esc(CITY[adv.opened].name.toUpperCase())}</button>`;
   if(adv&&adv.cleared) return `<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>${esc(CITY[adv.cleared].name)} is cleared!</b><span>All three cities are yours (+${money(adv.bonus)}). Patrols keep the gangs away until new cities come.</span></span></div>`;
   if(adv) return `<div class="muted">${esc(adv.stop.where)} is yours! Next: mission ${camp().st[plan.city]+1} of 7, ${esc(adv.next.assault?'the assault on '+CITY[adv.next.assault].name:adv.next.where)}.</div>`;
@@ -3080,7 +3091,7 @@ function missionSheet(vid){
     <div class="muted" style="font-size:12px">${v.cat==='air'?(mk==='moab'?'A low-level run up the canyons, under a giant rock arch':'A low-level run through the valleys and along the shore'):'Heading out toward '+esc(route[0])}.${v.cat==='air'?` Your ${esc(misWpn(v).name)} fire${/s$/.test(misWpn(v).name)?'':'s'} from both wings in bursts (tap FIRE for a 4 second burst, hold it for more; 10 seconds of firing and the guns overheat). ${misWpn(v).beam?'You carry':'You start with '+gunAmmo(v)+' rounds and'} ${mslCount(v)} heat-seeking missiles. The radar locks on to targets ahead by itself, from up to two miles away: tap MISSILE once it's locked. Fly through the rings to reload and earn cash, and shoot open the crates: some hold a bonus.`:` You fire your ${esc(misWpn(v).name)}${isArmed(v)?'':', the basic blaster every vehicle gets (weapon upgrades hit harder)'}.`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap the screen on the left or right (or flick the stick twice) for a barrel roll: it dodges enemy shots, bounces them back and smashes bad guys close by. AUTOPILOT can fly you back on course.':''} ${v.cat==='air'?`Mission pay about ${money(Math.round(19*(1+.03*level())*(P?P.tier.rew:MTIERS[ti].rew))*1000)}, plus the cash for every target, $10,000 for each big target, $50,000 for getting every target and $100,000 more for total destruction (every crate too)`:`Pays about ${money(P?Math.round(35*P.tier.rew)*1000:type==='strike'?35000:type==='recon'?28000:22000)}`}. Costs 20 power for fuel.${done?' You already found this outpost, so no discovery bonus.':' First discovery bonus: $25,000.'}</div>
     ${(()=>{const np=nextPrize();return np?`<div class="li"><span class="veh">${vehArt(np.v.id)}</span><span class="grow"><b>Prize ladder: ${esc(np.v.name)}</b><span>Win ${np.left} more mission${np.left>1?'s':''} to earn it. Sell it for about ${money(Math.round(np.v.cost*.6))}, or keep it.</span></span></div>`:''})()}
     <div class="li"><span class="mini">${pilot?personHTML(pilot):''}</span><span class="grow"><b>${pilot?esc(pilot.name):'No pilot'}</b><span>${pilot?esc(titleOf(pilot)):'Put a crew member in a Hangar first.'}</span></span></div>
-    <button class="btn primary" data-act="go" data-v="${v.id}" style="font-family:var(--font-display)" ${pilot&&S.res.power>=20?'':'disabled'}>${S.res.power<20?'NEED 20 POWER':'LAUNCH MISSION'}</button>
+    ${P&&P.hold?`<button class="btn primary" data-act="mteam" data-v="${v.id}" data-c="${P.city}" style="font-family:var(--font-display)">${icon('crew')} SEND THE GROUND TEAM</button>`:`<button class="btn primary" data-act="go" data-v="${v.id}" style="font-family:var(--font-display)" ${pilot&&S.res.power>=20?'':'disabled'}>${S.res.power<20?'NEED 20 POWER':'LAUNCH MISSION'}</button>`}
     <div class="muted" style="font-size:11px">Map: real elevation data from the open Terrain Tiles dataset (Mapzen and USGS, hosted by AWS). Mountains are stretched taller to look dramatic.</div>`);
 }
 
@@ -3363,7 +3374,7 @@ const allMapNodes=()=>[...(ROUTE[mapHomeKey()]||[]),...(roadOpen()?onwardNodes()
 const mapStart=()=>onPage2()?Object.assign({},homeGate(),{name:'Las Vegas base'}):MAP_HOME[mapHomeKey()];
 // the stops on this page of the map: your home city's road, or the road from Las Vegas plus the last city's patrols
 const pageStops=()=>{const ch=cityChain(),C=camp();return onPage2()?[...cityStops('vegas'),...(C.open[ch[2]]?cityStops(ch[2]):[])]:cityStops(ch[0])};
-function campStop(id){const C=camp();for(const c of cityChain()){const L=cityStops(c),j=L.findIndex(x=>x.id===id);if(j>=0){const won=C.st[c]||0,s=L[j];return {c,j,s,taken:j<won,next:j===won&&!!C.open[c],cityOpen:!!(s.assault&&C.open[s.assault])}}}return null}
+function campStop(id){const C=camp();for(const c of cityChain()){const L=cityStops(c),j=L.findIndex(x=>x.id===id);if(j>=0){const won=C.st[c]||0,s=L[j];return {c,j,s,taken:j<won,hold:!!(C.hold&&C.hold[c]===j),next:j===won&&!!C.open[c],cityOpen:!!(s.assault&&C.open[s.assault])}}}return null}
 const nodeOwned=n=>n.arrive?reached(n.arrive):!!mstate().own[n.id];
 const mapOwned=()=>[mapStart(),...mapNodes().filter(nodeOwned)];
 const nodeFrom=n=>{let best=null,bd=1e9;for(const o of mapOwned()){const d=miles(o,n);if(d<bd){bd=d;best=o}}return {from:best,dist:bd}};
@@ -3373,37 +3384,49 @@ function ll2f(lat,lon){const M=MAPIMG[mapReg()],n=2**M.z*256,x=(lon+180)/360*n,r
 const reconPlane=()=>S.vehicles.map(id=>VEH.find(v=>v.id===id)).filter(v=>v&&v.cat==='air'&&!v.locked).sort((a,b)=>(a.id==='cessna'?-1:0)-(b.id==='cessna'?-1:0))[0];
 let mapZoom=1,mapRAF=0;
 // round 9: the map is where a plane mission starts (Sky Force style). LAUNCH on a plane opens it with a launch bar for the next
-// town; FLY sends your plane from your last town to that one, then the mission loads. After a win the map opens again and
-// your team drives in and the town flips to yours: a stand-in for J's idea of a ground team taking the base, easy to swap
-// for a playable capture later. MAPL: the launch (vehicle, a town to show being taken), MAPFX: the animation playing
+// town; FLY sends your plane from your last town to that one, then the mission loads. A won flight knocks the outpost down,
+// and the town is yours once you send the ground team in (a separate step, John's call): it drives in from the last town and
+// the town flips. A simple first version, easy to grow into a playable capture. MAPL: the launch (vehicle, a city whose
+// waiting town the team should take now), MAPFX: the animation playing
 let MAPL=null,MAPFX=null;
 function mapPos(n){const R=mapReg(),MI=MAPIMG[R],C=camp(),ch=cityChain(),ring=onPage2()&&C.open[ch[2]]?cityStops(ch[2]):[],j=n.id?ring.findIndex(x=>x.id===n.id):-1;
   if(j<0) return ll2f(n.lat,n.lon).map(v=>clamp(v,.01,.99));const rc=ll2f(CITY[ch[2]].lat,CITY[ch[2]].lon);
   return [rc[0]+135/MI.W*Math.cos(j/7*Math.PI*2-Math.PI/2),rc[1]+135/MI.H*Math.sin(j/7*Math.PI*2-Math.PI/2)].map(v=>clamp(v,.01,.99))}
 // where a city's missions start from: your base (or the Las Vegas base) on the map, or the last city in the middle of its ring
 const cityPt=c=>c===cityChain()[2]?CITY[c]:mapStart(),mapFrom=P=>P.done||!P.k?cityPt(P.city):P.stops[P.k-1];
-function mapLaunch(vid,capt){const v=VEH.find(x=>x.id===vid);if(!v) return;
+function mapLaunch(vid,team){const v=VEH.find(x=>x.id===vid);if(!v) return;
   if(v.cat!=='air'||!mapReg()||M){missionSheet(vid);return}
-  const P=campMission(),t=capt&&campStop(capt);closeSheet();MAPL={vid,capt:capt||null};MAPFX=null;mapPage=(t?t.c:P.city)===cityChain()[0]?0:1;openMap();
-  if(!capt&&!pageStops().some(x=>x.id===P.stop.id)){closeMap();missionSheet(vid)}}
-function mapLaunchHTML(){const v=VEH.find(x=>x.id===MAPL.vid);if(!v) return '';const P=campMission(),nxt=cityChain()[P.i+1],goNext=P.done&&nxt&&camp().open[nxt],why=!pilotFor()?'Put a crew member in a Hangar first':S.res.power<20?'Needs 20 power':vCond(v.id)<25?'Needs repairs first':S.exp&&S.exp.veh===v.id?'Away on a raid':'';
-  return `<div class="mlaunch"><div class="ml-i"><b>${esc(campTitle(P))}</b><span>${esc(P.tier.name)} · ${esc(v.name)}${P.newFeat.length?' · New: '+esc(P.newFeat.join(', ')):''}${why?' · '+esc(why):''}</span><div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<Math.min(7,P.won)?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div></div>
-    ${goNext?`<button class="btn" data-act="mcity" data-c="${nxt}">FLY FROM ${esc(CITY[nxt].name.toUpperCase())}</button>`:''}<button class="btn" data-act="mbrief">BRIEFING</button><button class="btn primary" data-act="mfly" ${why?'disabled':''}>${icon('plane')} FLY</button></div>`}
+  const P=campMission();closeSheet();MAPL={vid,team:team||null};MAPFX=null;mapPage=(team||P.city)===cityChain()[0]?0:1;openMap();
+  if(!team&&!pageStops().some(x=>x.id===P.stop.id)){closeMap();missionSheet(vid)}}
+function mapLaunchHTML(){const v=VEH.find(x=>x.id===MAPL.vid);if(!v) return '';const P=campMission(),nxt=cityChain()[P.i+1],goNext=P.done&&nxt&&camp().open[nxt],why=P.hold?'':!pilotFor()?'Put a crew member in a Hangar first':S.res.power<20?'Needs 20 power':vCond(v.id)<25?'Needs repairs first':S.exp&&S.exp.veh===v.id?'Away on a raid':'';
+  return `<div class="mlaunch"><div class="ml-i"><b>${esc(campTitle(P))}</b><span>${P.hold?'Outpost down. Send your ground team in to take the town.':esc(P.tier.name)+' · '+esc(v.name)+(P.newFeat.length?' · New: '+esc(P.newFeat.join(', ')):'')}${why?' · '+esc(why):''}</span><div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<Math.min(7,P.won)?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div></div>
+    ${goNext?`<button class="btn" data-act="mcity" data-c="${nxt}">FLY FROM ${esc(CITY[nxt].name.toUpperCase())}</button>`:''}<button class="btn" data-act="mbrief">BRIEFING</button>${P.hold?`<button class="btn primary" data-act="mteam" data-c="${P.city}">${icon('crew')} SEND TEAM</button>`:`<button class="btn primary" data-act="mfly" ${why?'disabled':''}>${icon('plane')} FLY</button>`}</div>`}
 function mapFly(){if(!MAPL) return;if(MAPFX&&MAPFX.kind==='capt'){MAPFX.t0=-1e9;mapFX($('#mplane'))}if(MAPFX) return;const v=VEH.find(x=>x.id===MAPL.vid),P=campMission();
+  if(P.hold){mapTeam(P.city);return}
   if(!v||!pilotFor()||S.res.power<20||vCond(v.id)<25||(S.exp&&S.exp.veh===v.id)){missionSheet(MAPL.vid);return}
   if(!pageStops().some(x=>x.id===P.stop.id)){mapPage=P.city===cityChain()[0]?0:1;openMap()}
   MAPFX={kind:'fly',t0:performance.now(),dur:1800,a:mapPos(mapFrom(P)),b:mapPos(P.stop),done:()=>{const vid=MAPL&&MAPL.vid;closeMap();if(vid) startMission(vid)}};sfx('gate')}
-// after a win: your team drives in from the last town, then the town's marker flips to yours and the next one lights up
-function mapCapture(id){const t=campStop(id),pin=t&&[...document.querySelectorAll('#mapview .mpin')].find(x=>x.dataset.n===id);if(!pin) return;
-  const dot=pin.querySelector('.dot'),lb=pin.querySelector('.lbl'),own=dot.innerHTML,lab=lb?lb.innerHTML:'',nx=$('#mapview .mpin.next');dot.innerHTML=enemyArt(t.s.art||'raider');
-  if(lb) lb.textContent=(t.s.assault?CITY[t.s.assault].name:t.s.where)+' · Your team is on the way';pin.classList.add('capt-pre');if(nx) nx.classList.add('capt-wait');
-  MAPFX={kind:'capt',t0:performance.now(),dur:2600,a:mapPos(t.j>0?cityStops(t.c)[t.j-1]:cityPt(t.c)),b:mapPos(t.s),pin,own,lab,done:()=>{if(nx){nx.classList.remove('capt-wait');nx.classList.add('unlock')}}}}
+// the ground team step, from the results, the mission card, a town on the map or the launch bar. On the map your team drives in
+// from the last town and the town flips to yours; where there's no road map yet, the town is just taken
+function teamGo(vid,c){const C=camp();if(MAPFX||!C.hold) return;c=c||(C.hold[C.city]!=null?C.city:Object.keys(C.hold)[0]);if(!c||C.hold[c]==null) return;
+  const mv=$('#mapview');sfxInit();
+  if(mapReg()&&mv&&!mv.hidden){closeSheet();mapTeam(c);return}
+  if(mapReg()&&!M&&vid&&VEH.find(x=>x.id===vid&&x.cat==='air')){mapLaunch(vid,c);return}
+  if(mapReg()&&!M){closeSheet();MAPL=null;mapPage=c===cityChain()[0]?0:1;openMap();mapTeam(c);return}
+  teamTake(c);closeSheet();if(vid) missionSheet(vid)}
+function mapTeam(c){const C=camp();if(MAPFX||!C.hold||C.hold[c]==null) return;const j=C.hold[c],s=cityStops(c)[j],pin=[...document.querySelectorAll('#mapview .mpin')].find(x=>x.dataset.n===s.id);
+  if(!pin){teamTake(c);openMap();return}
+  const lb=pin.querySelector('.lbl');if(lb) lb.textContent=(s.assault?CITY[s.assault].name:s.where)+' · Your team is on the way';
+  MAPFX={kind:'capt',t0:performance.now(),dur:2600,a:mapPos(j>0?cityStops(c)[j-1]:cityPt(c)),b:mapPos(s),flip:()=>{
+    const sc=$('#mscroll'),x=sc?sc.scrollLeft:0,y=sc?sc.scrollTop:0;teamTake(c);$('#mapview').innerHTML=mapHTML();const s2=$('#mscroll');if(s2){s2.scrollLeft=x;s2.scrollTop=y}
+    const p2=[...document.querySelectorAll('#mapview .mpin')].find(q=>q.dataset.n===s.id);if(p2){p2.classList.add('capt');p2.insertAdjacentHTML('beforeend','<span class="stamp">CAPTURED!</span>')}
+    const nx=$('#mapview .mpin.next');if(nx) nx.classList.add('unlock');sfx('gate')}}}
 function mapFX(pl){const F=MAPFX,cv=$('#mcanvas'),sc=$('#mscroll');if(!cv||!sc){MAPFX=null;return}
   const f=clamp((performance.now()-F.t0)/F.dur,0,1),ez=x=>x<.5?2*x*x:1-2*(1-x)*(1-x),W=cv.offsetWidth,H=cv.offsetHeight;
   const at=(el,e)=>{const x=F.a[0]+(F.b[0]-F.a[0])*e,y=F.a[1]+(F.b[1]-F.a[1])*e;el.style.left=(x*100)+'%';el.style.top=(y*100)+'%';sc.scrollLeft=x*W-sc.clientWidth/2;sc.scrollTop=y*H-sc.clientHeight/2};
   if(F.kind==='fly'){if(pl){pl.hidden=false;at(pl,ez(f));pl.style.transform=`translate(-50%,-50%) rotate(${Math.atan2((F.b[1]-F.a[1])*H,(F.b[0]-F.a[0])*W)*57.3+45}deg) scale(${1+.7*Math.sin(f*Math.PI)})`}}
   else{const tm=$('#mteam');if(f<.6){if(tm){tm.hidden=false;at(tm,ez(f/.6))}}
-    else{if(tm) tm.hidden=true;if(!F.flipped){F.flipped=true;const d=F.pin.querySelector('.dot'),l=F.pin.querySelector('.lbl');F.pin.classList.remove('capt-pre');if(d) d.innerHTML=F.own;if(l) l.innerHTML=F.lab;F.pin.classList.add('capt');F.pin.insertAdjacentHTML('beforeend','<span class="stamp">CAPTURED!</span>');sfx('gate')}}}
+    else{if(tm) tm.hidden=true;if(!F.flipped){F.flipped=true;if(F.flip) F.flip()}}}
   if(f>=1){MAPFX=null;if(F.done) F.done()}}
 // the map is the campaign board (round 6): the road's towns taken (yours), the next mission's town (pulsing), the ones ahead
 // (numbered), and the base cities. Tap a town to see where it stands, or an open city to fly from there
@@ -3413,8 +3436,8 @@ function mapHTML(){
   const ring=onPage2()&&C.open[ch[2]]?cityStops(ch[2]):[],rc=ll2f(CITY[ch[2]].lat,CITY[ch[2]].lon);
   const pos=n=>{const j=ring.findIndex(x=>x.id===n.id),f=j<0?ll2f(n.lat,n.lon):[rc[0]+135/M.W*Math.cos(j/7*Math.PI*2-Math.PI/2),rc[1]+135/M.H*Math.sin(j/7*Math.PI*2-Math.PI/2)];return f.map(v=>(clamp(v,.01,.99)*100).toFixed(2)+'%')};
   const line=[home,...stops.filter(x=>!(onPage2()&&C.open[ch[2]]&&cityStops(ch[2]).some(y=>y.id===x.id)))].map(n=>{const [x,y]=ll2f(n.lat,n.lon);return (x*M.W).toFixed(1)+','+(y*M.H).toFixed(1)}).join(' ');
-  const pins=stops.map(n=>{const t=campStop(n.id)||{},[l,tp]=pos(n),cls=t.cityOpen?'own city':t.taken?'own':t.next?'next':'ahead';
-    return `<button class="mpin ${cls}" data-act="mnode" data-n="${n.id}" style="left:${l};top:${tp}"><span class="dot">${t.cityOpen||t.taken?icon('target'):t.next?enemyArt(n.art||'raider'):String((t.j||0)+1)}</span><span class="lbl">${esc(n.assault?CITY[n.assault].name:n.where)}${t.cityOpen?' · Open base':t.taken?' · Taken':t.next?' · Next mission':''}</span></button>`}).join('');
+  const pins=stops.map(n=>{const t=campStop(n.id)||{},[l,tp]=pos(n),cls=t.cityOpen?'own city':t.taken?'own':t.hold?'next hold':t.next?'next':'ahead';
+    return `<button class="mpin ${cls}" data-act="mnode" data-n="${n.id}" style="left:${l};top:${tp}"><span class="dot">${t.cityOpen||t.taken?icon('target'):t.next?enemyArt(n.art||'raider'):String((t.j||0)+1)}</span><span class="lbl">${esc(n.assault?CITY[n.assault].name:n.where)}${t.cityOpen?' · Open base':t.taken?' · Taken':t.hold?' · Outpost down':t.next?' · Next mission':''}</span></button>`}).join('');
   const [hl,ht]=pos(home);
   return `<div class="mtop"><b>${onPage2()?'Road to '+esc(REGION_NAME[R]):'Road to Las Vegas'}</b><span class="muted">Flying from ${esc(CITY[C.city].name)}: ${won} of 7 missions won. Hangar missions take the road outpost by outpost.</span>${nOpen>1?'<button class="btn" data-act="citysheet">SWITCH BASE</button>':''}<button class="btn" data-act="mzoom" data-z="-1">−</button><button class="btn" data-act="mzoom" data-z="1">+</button><button class="btn primary" data-act="mclose">BASE</button></div>
   <div class="mscroll" id="mscroll"><div class="mcanvas" id="mcanvas" style="width:${Math.round(M.W*mapZoom)}px;height:${Math.round(M.H*mapZoom)}px">
@@ -3435,7 +3458,7 @@ function openMap(){
   const C=camp(),nx=cityStops(C.city)[Math.min(6,C.st[C.city]||0)],sc=$('#mscroll'),m0=nx&&pageStops().some(x=>x.id===nx.id)?nx:mapStart(),[hx,hy]=ll2f(m0.lat,m0.lon),cv=$('#mcanvas');
   sc.scrollLeft=Math.max(0,hx*cv.offsetWidth-sc.clientWidth*.3);sc.scrollTop=Math.max(0,hy*cv.offsetHeight-sc.clientHeight*.35);
   cancelAnimationFrame(mapRAF);mapRAF=requestAnimationFrame(mapLoop);
-  if(MAPL&&MAPL.capt){mapCapture(MAPL.capt);MAPL.capt=null}
+  if(MAPL&&MAPL.team){const c=MAPL.team;MAPL.team=null;mapTeam(c)}
 }
 function closeMap(){MAPL=null;MAPFX=null;const ov=$('#mapview');if(ov) ov.hidden=true;document.body.classList.remove('in-map');cancelAnimationFrame(mapRAF)}
 function mapLoop(){const ov=$('#mapview');if(!ov||ov.hidden) return;const st=mstate(),pl=$('#mplane');
@@ -3447,6 +3470,7 @@ function mapLoop(){const ov=$('#mapview');if(!ov||ov.hidden) return;const st=mst
 function mapNodeSheet(id){const t=campStop(id);if(!t) return;const C=camp(),s=t.s,c=t.c,city=CITY[c],isCity=!!s.assault,go=x=>`<button class="btn primary" data-act="mcity" data-c="${x}">FLY FROM ${esc(CITY[x].name.toUpperCase())}</button>`;let body='';
   if(isCity&&t.cityOpen) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>${esc(CITY[s.assault].name)} is yours</b><span>${C.city===s.assault?'Your crew is flying from here now.':'Switch here to fly its missions.'}</span></span></div>${C.city===s.assault?'':go(s.assault)}`;
   else if(t.taken) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>Taken</b><span>Your crew knocked out the gang here in mission ${t.j+1} from ${esc(city.name)}.</span></span></div>`;
+  else if(t.hold) body=`<div class="li"><span class="thumb icon">${icon('crew')}</span><span class="grow"><b>Outpost down</b><span>Your plane knocked out the gang here. Send your ground team in to take the town.</span></span></div><button class="btn primary" data-act="mteam" data-c="${c}">${icon('crew')} SEND THE GROUND TEAM</button>`;
   else if(t.next) body=`<div class="muted">Next up: mission ${t.j+1} of 7 from ${esc(city.name)}. ${C.city===c?'Launch it from any plane in the Hangar.':'Switch to '+esc(city.name)+' and launch it from the Hangar.'}</div>${C.city===c?(MAPL?`<button class="btn primary" data-act="go" data-v="${MAPL.vid}">${icon('plane')} FLY THIS MISSION</button>`:''):go(c)}`;
   else body=`<div class="muted">Mission ${t.j+1} of 7 from ${esc(city.name)}${C.open[c]?'':' (that city is still locked)'}. ${isCity?'Win it and '+esc(CITY[s.assault].name)+' opens as a base you can fly from.':'Win the missions before it first.'}</div>`;
   openSheet(esc(isCity?CITY[s.assault].name:s.where),`<div class="muted">${esc(s.name)}</div>${body}`)}
@@ -3953,6 +3977,7 @@ function groundColor(mk,m,ny,wet,noise){
 function startMission(vid){
   const v=VEH.find(x=>x.id===vid),plan=v.cat==='air'?campMission():null,mk=plan?plan.terrain:missionKey(),route=ROUTES[mk][v.cat];
   const pilot=pilotFor(); if(!pilot||!route||S.res.power<20||M) return;
+  if(plan&&plan.hold){teamGo(vid,plan.city);return}
   closeSheet();sfxInit();
   missionOrient(true);
   const root=$('#mission'); root.hidden=false; root.className=mk==='moab'?'moab':'';
@@ -6119,7 +6144,7 @@ function finishMission(won){
       const base=type==='strike'?15000+4000*hits:type==='recon'?14000+3500*photos:12000+3000*Math.max(0,3-missed);
       // round 6 doubled the bad guys on a plane run, so knockouts and points count for less there, keeping the cash near round 5's
       // the campaign: a plane mission that knocked out its outpost moves you one stop down the road (and a cleared city pays a bonus)
-      const adv=plan&&outDown&&!missedFin?campAdvance(plan):null;
+      const adv=plan&&outDown&&!missedFin?campHold(plan):null;
       // round 7: a plane run pays the mission pay, plus the flight bonus (cash, flat), plus the end-of-flight bonuses. Cars and boats keep the points formula
       const pay=Math.round(base*(1+.03*level())*tier.rew),cr=air?pay+score+ends.sum+(firstTime?25000:0)+(adv&&adv.bonus||0):Math.round((base+300*ko+3*score)*(1+.03*level())*tier.rew)+(firstTime?25000:0)+1000*bulls+(adv&&adv.bonus||0);S.res.credits+=cr;S.xp+=60;if(firstTime)S.res.ap=Math.min(5,S.res.ap+1);
       const pilot=pilotFor();if(pilot) pilot.xp+=40;
@@ -6142,8 +6167,8 @@ function finishMission(won){
         ${firstTime?`<div class="muted" style="font-size:12px">${air?'First discovery: +1 Adventure Point too.':'First discovery bonus: +$25,000 and +1 Adventure Point.'}</div>`:''}
         ${bulls&&!air?`<div class="muted" style="font-size:12px">Bullseye checkpoints: ${bulls} (+${money(1000*bulls)})</div>`:''}${missed?`<div class="muted" style="font-size:12px">Missed: ${missed}. Go through each checkpoint for the full reward.</div>`:''}
         ${prize}${np?`<div class="muted" style="font-size:12px">Mission wins: ${S.mwins}. Next prize: ${esc(np.v.name)} in ${np.left} more win${np.left>1?'s':''}.</div>`:''}
-        ${adv&&air&&mapReg()?`<button class="btn primary" data-act="mcapt" data-v="${v.id}" data-n="${esc(adv.stop.id||'')}">${icon('crew')} SEE YOUR TEAM TAKE ${esc((adv.stop.assault?CITY[adv.stop.assault].name:adv.stop.where).toUpperCase())}</button>`:''}
-        <div class="row"><button class="btn" data-act="show" data-v="${v.id}">${icon('build')} UPGRADE THE ${esc(v.name.toUpperCase())}</button><button class="btn${adv&&air&&mapReg()?'':' primary'}" data-close>BACK TO BASE</button></div>`);
+        ${adv&&adv.hold?`<button class="btn primary" data-act="mteam" data-v="${v.id}" data-c="${plan.city}">${icon('crew')} SEND THE GROUND TEAM TO ${esc((adv.stop.assault?CITY[adv.stop.assault].name:adv.stop.where).toUpperCase())}</button>`:''}
+        <div class="row"><button class="btn" data-act="show" data-v="${v.id}">${icon('build')} UPGRADE THE ${esc(v.name.toUpperCase())}</button><button class="btn${adv&&adv.hold?'':' primary'}" data-close>BACK TO BASE</button></div>`);
     } else {
       openSheet('Mayday!',`${badge('chute')}<div class="muted" style="text-align:center">Your pilot parachuted out safely and the ${esc(v.name)} got towed home. Try again any time, or pick ROOKIE for an easier run. Upgrading its armor helps too.</div><div class="row"><button class="btn" data-act="show" data-v="${v.id}">${icon('build')} UPGRADE THE ${esc(v.name.toUpperCase())}</button><button class="btn primary" data-close>BACK TO BASE</button></div>`);
     }
@@ -6442,7 +6467,7 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='store') storeSheet();
   else if(a==='recruit') recruit();
   else if(a==='launch') mapLaunch(b.dataset.v);
-  else if(a==='mcapt') mapLaunch(b.dataset.v,b.dataset.n);
+  else if(a==='mteam') teamGo(b.dataset.v,b.dataset.c);
   else if(a==='go'){const mv=$('#mapview');if(MAPL&&mv&&!mv.hidden){closeSheet();MAPL.vid=b.dataset.v;sfxInit();mapFly()}else startMission(b.dataset.v)}
   else if(a==='m-resume'){closeSheet();if(M){M.paused=false;M.last=performance.now()}}
   else if(a==='m-mode'){S.assist=b.dataset.k;S.starMode1=1;save();closeSheet();if(M){M.paused=false;M.last=performance.now();const ab=$('#m-assist');if(ab) ab.textContent='MODE: '+MODE_NAME[S.assist];ctlModeUI();
@@ -6501,6 +6526,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#mapview [data-a
   if(a==='mclose') closeMap();
   else if(a==='mfly'){sfxInit();mapFly()}
   else if(a==='mbrief'){if(MAPL) missionSheet(MAPL.vid)}
+  else if(a==='mteam') teamGo(MAPL&&MAPL.vid,b.dataset.c);
   else if(a==='mcity'){setCity(b.dataset.c);openMap()}
   else if(a==='citysheet') citySheet();
   else if(a==='mpage'){mapPage=+b.dataset.p;openMap()}
