@@ -647,6 +647,47 @@ Asked for (lighting and atmosphere only, no real-world terrain yet):
 - A real check on phones and older laptops (the numbers above come from software rendering, not a real graphics chip), then tune the levels and the AUTO rule.
 - Maybe: soft shadows from the clouds, a sunset or night version of each map, and heat shimmer behind jets.
 
+## Round 9 (December 23), J and Phoenix: the map as the launch screen, and step upgrades
+Asked for (a small first pass):
+1. **Merge the Hangar map with mission progression, Sky Force style.** Launching from the Hangar shows a map of the mission path, each town a node that unlocks when the one before is cleared, and launching flies you to that spot.
+2. **Capture after a win.** J floated a team going in to capture the base after you fly in. Still open, so for now capture happens automatically after a won mission (a marker flip or short cutscene), easy to change later.
+3. **Step upgrades like Sky Force and Metal Storm:** level separate parts of each plane or vehicle in small steps (armor, engine, gun damage and fire rate, missiles and so on) with rising costs paid in mission cash. Per vehicle for now; shared is still open.
+
+- **The map is the launch screen for plane missions:**
+  - In the Hangar, LAUNCH MISSION on a plane now opens the road map instead of the mission card. A bar along the bottom shows the next mission ("Mission 3 of 7, Yerington"), its difficulty, what's new in it, the seven progress dots, BRIEFING (the old mission card, unchanged) and FLY.
+  - FLY: your plane flies across the map from your last town (or your base) to the next town in about two seconds, the map scrolling along with it, then the mission loads. LAUNCH MISSION on the briefing card does the same.
+  - The towns were already nodes that unlock in order (round 6) and only the next one can be flown. That stays: taken towns show your marker, the next town pulses with the gang's picture, later ones are numbered.
+  - It works on every city: the home road, the road from Las Vegas (the second map page) and the last city's ring of towns. When a city is cleared, the bar offers a patrol plus a FLY FROM button for the next city, which switches base and shows that city's first mission.
+  - Cars and boats, and the homes with no road map yet (Atlantis, Sky Vegas), still open the mission card. The MAP button on the main screen opens the map as before, without the launch bar.
+- **Capture after a win (automatic for now):**
+  - The win rule is unchanged: a plane mission that knocks out its outpost takes the town.
+  - The results screen now has SEE YOUR TEAM TAKE (the town). The map opens on that town with the gang's marker ringed in red ("Your team is on the way"). A YOUR TEAM marker drives in from the last town, the marker flips to yours with a CAPTURED! stamp, then the next town lights up and starts pulsing. About two and a half seconds, and the launch bar underneath is ready to FLY the next mission in the same plane.
+  - It is a cutscene only, in one function (mapCapture) with one timeline, so a playable ground assault can replace it later without touching the campaign.
+  - The results screen also has UPGRADE THE (plane), which goes straight to its upgrades, after a loss too.
+- **Step upgrades** (the vehicle's page in the Hangar):
+  - Each vehicle levels its own parts in small steps, paid with mission cash. Each step costs 40 percent more than the one before, so the tenth costs about 20 times the first. No Hangar level is needed any more (it was Level 4).
+  - **Armor,** 10 steps: 9 percent less damage at step 1, half damage at step 10.
+  - **Engine,** 10 steps: 2 percent more top speed (and climb power) per step, 20 percent at step 10.
+  - **Gun damage,** 10 steps: 10 percent more per hit, double at step 10. Missiles are not affected.
+  - **Fire rate,** 10 steps: 5 percent faster per step, 50 percent at step 10 (beam weapons too).
+  - **Missiles** (planes), 6 steps: one more missile per step, so an F-16 goes from 8 to 14.
+  - **Ammo** (planes with guns), 10 steps: 50 more rounds per step, 500 up to 1,000.
+  - Cars get Armor, Engine, Gun damage and Fire rate.
+  - **Prices** (first step, then tenth): $5,000 to $105,000 for the cheap ones (Cessna, L-39, cars, boats), $18,000 to $370,000 on an F-16, $32,500 to $670,000 on an F-22, with $40,000 as the top first step. Ten steps of one part: about $350,000 on a Cessna and $1.25 million on an F-16. Every part maxed: about $1.8 million on a Cessna and $6.5 million on an F-16. For scale, the test missions paid about $110,000 to $260,000 each.
+  - Each button shows the part's name where it has one (the same names as before), the step bars, what you have now, what the next step gives and its price. The heading shows your cash. Buttons you can't afford are greyed out.
+  - Old saves keep what they bought: old Engine and Armor stages 2 to 5 become steps 3, 5, 8 and 10 (about the same speed and armor). Weapon installs are unchanged.
+  - Selling gives back half of what the steps cost. (The old rule paid a share of the plane's price per stage, which with cheap steps would have let you upgrade, sell and make a profit.) Upgrades still raise the vehicle's power for raids.
+- **Measured in the headless simulation:**
+  - What a mission gets: a stock F-16 starts with normal damage, 8 missiles and 500 rounds. Maxed, it takes half damage, its guns do double, fire 1.5 times as fast (12 shots against 8 or 9 in the same 0.8 seconds of held trigger, frame steps blur the exact ratio), it carries 14 missiles and 1,000 rounds, and its top speed is 1.2 times. One gun hit on the outpost: 1 stock, 1.5 at step 5, 2 at step 10.
+  - Flows checked with no errors: launch from the Hangar, BRIEFING, FLY from the map and from the briefing, the flight across the map, a won mission, the capture, the plain MAP button, a car launch, all three city pages, the cleared city button, Atlantis (falls back to the mission card), buying steps, a broke player, an old save, and phone screens in landscape and portrait.
+  - **Stock planes fly the same as before:** the scripted pilot flew Lake Tahoe mission 4 (Cessna) and Moab mission 3 (F-16) on round 8's build and this one. Tahoe: 39 of 39 targets and three stars on both. Moab, four runs on each build: 19 to 22 of 36 targets on round 8's and 17 to 20 on this one, the outpost down every time, about $110,000 to $140,000 a run and 58 to 88 seconds on both. The layout changes a little on every run of either build, so only the spread compares.
+  - **Maxed F-16** (three runs): about 55 seconds every time (the faster engine), 18 to 22 targets, $121,000 to $145,000, and 680 to 785 of its 1,000 rounds left over. The scripted pilot dodges well, so the armor never came into it.
+
+### Next for the map and upgrades
+- **Open for J and Phoenix:** a playable ground capture (the team idea) or keep the cutscene; shared or per vehicle upgrades; whether taken towns can be replayed (today only patrols, once a city is cleared).
+- **Prices after real play:** how many missions a step should take. These are a first guess.
+- Maybe: a short sound for the capture, a dotted flight path drawn ahead of the plane, and an UPGRADES button on the launch bar.
+
 ### Still to come
 - Story missions per location (a short story, a cutscene, a boss), an automated takeoff in the intro, and a look-around in the cockpit during the briefing.
 - Recorded voice lines and music (the sound effects are code-made for now).
