@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BASED Commander</title>
-<meta name="based-build" content="efdd777-20261209">
+<meta name="based-build" content="dd9c4b3-20261223">
 <meta name="theme-color" content="#14171B">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -165,6 +165,18 @@ input[type=text],input[type=password]{width:100%;background:var(--gm-950);border
 #mapview .mfar{position:absolute;background:rgba(10,12,15,.7);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
 #mapview .mfar.go{border-color:#7FF0F3;background:rgba(20,62,64,.88);color:#c9fbfc}
 #mapview .mfoot{font-size:10px;padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 6px)}
+#mapview .mlaunch{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(14,18,22,.96);border-top:1px solid rgba(255,226,122,.4);flex-wrap:wrap}
+#mapview .mlaunch .ml-i{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}#mapview .mlaunch .ml-i b{font-family:var(--font-display);font-size:14px;color:#fff}#mapview .mlaunch .ml-i span{font-size:12px;color:#c8d0d8}
+#mapview .mlaunch .btn{width:auto;margin:0}#mapview .mlaunch .btn.primary{min-width:130px;font-family:var(--font-display)}
+@media (max-width:560px){#mapview .mlaunch .btn{flex:1}}
+#mapview .mteam{position:absolute;transform:translate(-50%,-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;color:#7FF0F3;font:800 10px/1 var(--font-display,system-ui);text-shadow:0 1px 3px #000;filter:drop-shadow(0 2px 2px #000)}#mapview .mteam .ic{width:26px;height:26px}
+#mapview .mpin.capt-pre .dot{border-color:#ff4d5e;box-shadow:0 0 0 4px rgba(255,77,94,.3)}#mapview .mpin.capt .dot{animation:mflip .8s ease-out}
+@keyframes mflip{0%{transform:rotateY(90deg) scale(1.4)}55%{transform:rotateY(0) scale(1.4);box-shadow:0 0 0 10px rgba(47,212,217,.35)}100%{transform:none}}
+#mapview .mpin .stamp{position:absolute;bottom:100%;margin-bottom:4px;background:#2fd4d9;color:#06282a;font:800 12px/1 var(--font-display,system-ui);padding:4px 8px;border-radius:6px;white-space:nowrap;text-shadow:none;animation:mstamp 3.2s ease-out forwards}
+@keyframes mstamp{0%{transform:scale(2.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+#mapview .mpin.capt-wait .dot{animation:none;border-color:#8A939E}#mapview .mpin.unlock .dot{animation:mpop .5s ease-out,mpulse 1.6s ease-in-out .5s infinite}
+@keyframes mpop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:none}}
+.opt.step .upbar i{width:auto;flex:1;max-width:12px}
 #viewbtn b{font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:.14em;background:linear-gradient(180deg,#fff,#C9D1D9 45%,#8A939E 55%,#e6edf3);-webkit-background-clip:text;background-clip:text;color:transparent}
 .in-mission #viewbtn{display:none}
 .expand button{background:var(--glass);border:1.5px dashed var(--teal);color:var(--teal);border-radius:10px;padding:8px 14px;font-weight:700;letter-spacing:.06em}
@@ -1577,7 +1589,7 @@ const ARM_UP={air:['Stock airframe','Self-sealing fuel tanks','Kevlar cockpit pa
   future:['Stock shell','Graphene layer','Hex shield emitters','Deflector field','Prototype shield']};
 const vSpec=v=>VSPEC[v.id]||{eng:'Unknown',top:0,ek:'car'};
 const armKind=v=>{const k=vSpec(v).ek;return k==='future'?'future':k==='heavy'?'heavy':v.cat==='air'?'air':v.cat==='sea'?'sea':'ground'};
-const engMul=v=>1+.05*((S&&S.vup&&S.vup[v.id]?S.vup[v.id].spd:1)-1);
+const engMul=v=>1+.02*vSt0(v).eng;
 const topUnit=v=>v.cat==='ground'?'mph':'kt';
 const fmtTop=(v,m)=>Math.round(vSpec(v).top*(m||1)).toLocaleString()+' '+topUnit(v);
 const armClass=v=>(v.arm||0)>=6?'Armored':(v.arm||0)>=5?'Heavy':(v.arm||0)>=3?'Medium':'Light';
@@ -1603,8 +1615,25 @@ const VCAP={cessna:[2,0],l39:[3,2],f16:[5,3],mig:[5,3],f18:[5,3],f22:[6,3],hover
 VEH.forEach(v=>{const c=VCAP[v.id];if(c){v.wcap=c[0];v.wdef=c[1]}});
 const vUp=v=>{S.vup=S.vup||{};if(!S.vup[v.id]) S.vup[v.id]={spd:1,arm:1,wpn:v.wdef||0};return S.vup[v.id]};
 const vUpCost=(v,l)=>Math.max(4000,Math.round((v.cost||50000)*.06*l));
+// round 9: step upgrades, Sky Force and Metal Storm style. Each vehicle levels its own parts in small steps (per vehicle for
+// now, not shared), paid from mission cash, each step costing 40 percent more than the one before. Steps start cheap ($5,000
+// on a car or a Cessna, about $18,000 on an F-16, $32,000 on an F-22) and the last costs about 20 times the first. Old saves
+// keep what they bought: Engine and Armor stages 2 to 5 become steps 3, 5, 8 and 10 (about the same top speed and armor as before)
+const VSTEPS=[
+  {k:'arm',name:'Armor',max:10,desc:L=>L?Math.round(100-100/(1+.1*L))+'% less damage':'stock'},
+  {k:'eng',name:'Engine',max:10,desc:L=>L?'+'+2*L+'% top speed':'stock'},
+  {k:'dmg',name:'Gun damage',max:10,desc:L=>L?'+'+10*L+'% per hit':'stock'},
+  {k:'rate',name:'Fire rate',max:10,desc:L=>L?'+'+5*L+'% faster':'stock'},
+  {k:'msl',name:'Missiles',max:6,air:true,desc:(L,v)=>(MSL_N[v.id]||4)+L+' missiles'},
+  {k:'ammo',name:'Ammo',max:10,air:true,gun:true,desc:L=>GUN_AMMO+50*L+' rounds'}];
+const vSt=v=>{const u=vUp(v);if(!u.st) u.st={arm:Math.round(2.5*((u.arm||1)-1)),eng:Math.round(2.5*((u.spd||1)-1)),dmg:0,rate:0,msl:0,ammo:0};return u.st};
+const vSt0=v=>S&&S.vup&&S.vup[v.id]?vSt(v):{arm:0,eng:0,dmg:0,rate:0,msl:0,ammo:0};
+const stepBase=v=>clamp(Math.round(2500*Math.pow((v.cost||50000)/1e5,.35)/500)*500,5000,40000);
+const stepCost=(v,L)=>{const x=stepBase(v)*Math.pow(1.4,L);return x<1e4?Math.round(x/100)*100:x<1e5?Math.round(x/500)*500:Math.round(x/5000)*5000};
+// selling gives back half of what the steps cost (a share of the plane's price would let you upgrade, sell and profit)
+const stepSpent=v=>{const t=vSt0(v);return VSTEPS.reduce((a,x)=>{let c=0;for(let L=0;L<(t[x.k]||0);L++) c+=stepCost(v,L);return a+c},0)};
 // resale: 60 percent of the sticker price, plus a little for each upgrade you paid for
-const sellValue=v=>{const u=vUp(v);return Math.round(v.cost*(.6+.04*(u.spd+u.arm-2)+.03*Math.max(0,u.wpn-(v.wdef||0)))*(.4+.6*vCond(v.id)/100))};
+const sellValue=v=>{const u=vUp(v);return Math.round((v.cost*(.6+.03*Math.max(0,u.wpn-(v.wdef||0)))+.5*stepSpent(v))*(.4+.6*vCond(v.id)/100))};
 const canSell=v=>S.vehicles.includes(v.id)&&S.vehicles.length>1&&!(S.exp&&S.exp.veh===v.id);
 // a steady prize ladder: every few mission wins earns a vehicle (any mission type, air or ground)
 const PRIZES={3:'ferrari',5:'mustang',8:'speedboat',12:'l39',16:'rezvani',20:'tank',25:'f16'};
@@ -2860,7 +2889,7 @@ function hangarSheet(){
     return `<button class="li" data-act="show" data-v="${v.id}"><span class="veh">${vehArt(v.id)}</span><span class="grow"><b>${esc(v.name)}</b><span>${esc(v.kind)}${VSPEC[v.id]?' · Top '+fmtTop(v,S.vehicles.includes(v.id)?engMul(v):1)+' · '+esc(vSpec(v).eng.split(',')[0]):''}${isArmed(v)?' · '+esc(VWEAPONS[vUp(v).wpn].name):''}</span><span style="display:block;margin-top:3px">${era}</span></span>${right}</button>`}).join('');
   const tab=c=>`<button data-act="htab" data-t="${c}" class="${hangarTab===c?'on':''}">${CAT_NAME[c].toUpperCase()} · ${S.vehicles.filter(id=>{const v=VEH.find(x=>x.id===id);return v&&v.cat===c}).length}</button>`;
   openSheet(`${icon('plane')} Hangar · ${S.vehicles.length} of ${VEH.length}`,`
-    <div class="muted" style="font-size:12px">Parking: ${S.vehicles.length}/${vehCap()} spots (4 per Hangar room). Prices are close to real life, so jets are a long term goal. Winning battles can also bring home vehicles the raiders left behind; they come in beat up and repair while parked here. Repair Now unlocks at Hangar Level 2 and upgrades at Level 4. Tap any vehicle to see it in 3D.</div>
+    <div class="muted" style="font-size:12px">Parking: ${S.vehicles.length}/${vehCap()} spots (4 per Hangar room). Prices are close to real life, so jets are a long term goal. Winning battles can also bring home vehicles the raiders left behind; they come in beat up and repair while parked here. Repair Now unlocks at Hangar Level 2. Upgrade each vehicle's armor, engine and guns step by step with mission cash. Tap any vehicle to see it in 3D.</div>
     <div class="tabs">${tab('air')}${tab('ground')}${tab('sea')}</div>
     <div class="list">${items}</div>`);
 }
@@ -2869,10 +2898,12 @@ function showroomSheet(vid){
   let actions='';
   if(own){
     const u=vUp(v),nw=u.wpn<v.wcap?VWEAPONS[u.wpn+1]:null,wl=nw&&nw.level&&lv<nw.level;
-    const up=(k,name,desc)=>{const c=vUpCost(v,u[k]),L=k==='spd'?ENG_UP[vSpec(v).ek]||ENG_UP.car:ARM_UP[armKind(v)];return `<button class="opt" data-act="vup" data-v="${v.id}" data-k="${k}" ${u[k]>=5||S.res.credits<c||hangarLv()<4?'disabled':''}><b>${name}: ${esc(L[u[k]-1])}</b><div class="upbar">${[1,2,3,4,5].map(n=>`<i class="${n<=u[k]?'on':''}"></i>`).join('')}</div><span>${u[k]>=5?'Fully upgraded.':hangarLv()<4?'Upgrades unlock at Hangar Level 4.':'Next: '+esc(L[u[k]])+'. '+desc}</span><span class="cost">${u[k]>=5?'MAX':money(c)}</span></button>`};
+    // round 9: each part levels up one step at a time (no Hangar level needed). Engine and Armor keep their real-part names
+    const up=t=>{const st=vSt(v),L=st[t.k],c=stepCost(v,L),max=L>=t.max,part=t.k==='eng'?(ENG_UP[vSpec(v).ek]||ENG_UP.car)[Math.min(4,Math.floor(L/2.5))]:t.k==='arm'?ARM_UP[armKind(v)][Math.min(4,Math.floor(L/2.5))]:'';
+      return `<button class="opt step" data-act="vup" data-v="${v.id}" data-k="${t.k}" ${max||S.res.credits<c?'disabled':''}><b>${t.name}${part?': '+esc(part):''}</b><div class="upbar">${Array.from({length:t.max},(_,n)=>`<i class="${n<L?'on':''}"></i>`).join('')}</div><span>${max?'Maxed: '+esc(t.desc(L,v))+'.':'Now '+esc(t.desc(L,v))+'. Next: '+esc(t.desc(L+1,v))+'.'}</span><span class="cost">${max?'MAX':money(c)}</span></button>`};
     actions=vCondHTML(v)+`<button class="btn primary" data-act="launch" data-v="${v.id}" ${vCond(v.id)<25?'disabled':''} style="font-family:var(--font-display)">${icon('rocket')} LAUNCH MISSION</button>
       <button class="btn" data-act="vsell" data-v="${v.id}" ${canSell(v)?'':'disabled'}>${canSell(v)?'SELL · '+money(sellValue(v)):S.exp&&S.exp.veh===v.id?'AWAY ON A RAID':'KEEP AT LEAST ONE VEHICLE'}</button>
-      <div class="label">Upgrades</div><div class="grid2">${up('spd','Engine',`Top speed ${fmtTop(v,engMul(v))} to ${fmtTop(v,engMul(v)+.05)}.`)}${up('arm','Armor','25% less damage per stage.')}</div>
+      <div class="label">Upgrades · you have ${money(S.res.credits)}</div><div class="grid2">${VSTEPS.filter(t=>(!t.air||v.cat==='air')&&!(t.gun&&misWpn(v).beam)).map(up).join('')}</div>
       <div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>Weapon: ${esc(VWEAPONS[u.wpn].name)}</b><span>${u.wpn?(VWEAPONS[u.wpn].beam?`${VWEAPONS[u.wpn].cal}, continuous beam.`:`${VWEAPONS[u.wpn].cal} · ${VWEAPONS[u.wpn].mv.toLocaleString()} m/s muzzle velocity · ${VWEAPONS[u.wpn].rpm.toLocaleString()} rounds/min.`):'Unarmed vehicles fly recon or race rallies.'} Max for this vehicle: ${esc(VWEAPONS[v.wcap].name)}.</span></span></div>
       ${nw?`<button class="btn" data-act="vwpn" data-v="${v.id}" ${wl||S.res.credits<nw.cost||(nw.tech&&S.res.tech<nw.tech)?'disabled':''}>${icon('target')} ${wl?'NEXT WEAPON AT LEVEL '+nw.level:'INSTALL '+esc(nw.name.toUpperCase())+' · '+money(nw.cost)+(nw.tech?' + '+nw.tech+' tech':'')}</button>`:'<div class="muted" style="font-size:12px">Best weapon this vehicle can carry is installed.</div>'}`;
   } else if(v.locked) actions=`<div class="muted">${esc(v.locked)}.</div>`;
@@ -3055,7 +3086,7 @@ function missionSheet(vid){
     <div class="label">Challenge</div>
     <div class="tabs">${MTIERS.map((tt,i)=>`<button data-act="mtier" data-t="${i}" data-v="${v.id}" class="${i===ti?'on':''}">${tt.name}</button>`).join('')}</div>
     <div class="muted" style="font-size:12px">${esc(MTIERS[ti].desc)}${ti!==tierAuto()?` Picked for testing: your mission wins suggest ${MTIERS[tierAuto()].name}.`:''}</div>`}
-    <div class="muted" style="font-size:12px">${v.cat==='air'?(mk==='moab'?'A low-level run up the canyons, under a giant rock arch':'A low-level run through the valleys and along the shore'):'Heading out toward '+esc(route[0])}.${v.cat==='air'?` Your ${esc(misWpn(v).name)} fire${/s$/.test(misWpn(v).name)?'':'s'} from both wings in bursts (tap FIRE for a 4 second burst, hold it for more; 10 seconds of firing and the guns overheat). ${misWpn(v).beam?'You carry':'You start with '+GUN_AMMO+' rounds and'} ${mslCount(v)} heat-seeking missiles. The radar locks on to targets ahead by itself, from up to two miles away: tap MISSILE once it's locked. Fly through the rings to reload and earn cash, and shoot open the crates: some hold a bonus.`:` You fire your ${esc(misWpn(v).name)}${isArmed(v)?'':', the basic blaster every vehicle gets (weapon upgrades hit harder)'}.`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap the screen on the left or right (or flick the stick twice) for a barrel roll: it dodges enemy shots, bounces them back and smashes bad guys close by. AUTOPILOT can fly you back on course.':''} ${v.cat==='air'?`Mission pay about ${money(Math.round(19*(1+.03*level())*(P?P.tier.rew:MTIERS[ti].rew))*1000)}, plus the cash for every target, $10,000 for each big target, $50,000 for getting every target and $100,000 more for total destruction (every crate too)`:`Pays about ${money(P?Math.round(35*P.tier.rew)*1000:type==='strike'?35000:type==='recon'?28000:22000)}`}. Costs 20 power for fuel.${done?' You already found this outpost, so no discovery bonus.':' First discovery bonus: $25,000.'}</div>
+    <div class="muted" style="font-size:12px">${v.cat==='air'?(mk==='moab'?'A low-level run up the canyons, under a giant rock arch':'A low-level run through the valleys and along the shore'):'Heading out toward '+esc(route[0])}.${v.cat==='air'?` Your ${esc(misWpn(v).name)} fire${/s$/.test(misWpn(v).name)?'':'s'} from both wings in bursts (tap FIRE for a 4 second burst, hold it for more; 10 seconds of firing and the guns overheat). ${misWpn(v).beam?'You carry':'You start with '+gunAmmo(v)+' rounds and'} ${mslCount(v)} heat-seeking missiles. The radar locks on to targets ahead by itself, from up to two miles away: tap MISSILE once it's locked. Fly through the rings to reload and earn cash, and shoot open the crates: some hold a bonus.`:` You fire your ${esc(misWpn(v).name)}${isArmed(v)?'':', the basic blaster every vehicle gets (weapon upgrades hit harder)'}.`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap the screen on the left or right (or flick the stick twice) for a barrel roll: it dodges enemy shots, bounces them back and smashes bad guys close by. AUTOPILOT can fly you back on course.':''} ${v.cat==='air'?`Mission pay about ${money(Math.round(19*(1+.03*level())*(P?P.tier.rew:MTIERS[ti].rew))*1000)}, plus the cash for every target, $10,000 for each big target, $50,000 for getting every target and $100,000 more for total destruction (every crate too)`:`Pays about ${money(P?Math.round(35*P.tier.rew)*1000:type==='strike'?35000:type==='recon'?28000:22000)}`}. Costs 20 power for fuel.${done?' You already found this outpost, so no discovery bonus.':' First discovery bonus: $25,000.'}</div>
     ${(()=>{const np=nextPrize();return np?`<div class="li"><span class="veh">${vehArt(np.v.id)}</span><span class="grow"><b>Prize ladder: ${esc(np.v.name)}</b><span>Win ${np.left} more mission${np.left>1?'s':''} to earn it. Sell it for about ${money(Math.round(np.v.cost*.6))}, or keep it.</span></span></div>`:''})()}
     <div class="li"><span class="mini">${pilot?personHTML(pilot):''}</span><span class="grow"><b>${pilot?esc(pilot.name):'No pilot'}</b><span>${pilot?esc(titleOf(pilot)):'Put a crew member in a Hangar first.'}</span></span></div>
     <button class="btn primary" data-act="go" data-v="${v.id}" style="font-family:var(--font-display)" ${pilot&&S.res.power>=20?'':'disabled'}>${S.res.power<20?'NEED 20 POWER':'LAUNCH MISSION'}</button>
@@ -3350,6 +3381,39 @@ const reconTime=d=>Math.round(15+d*.8);
 function ll2f(lat,lon){const M=MAPIMG[mapReg()],n=2**M.z*256,x=(lon+180)/360*n,r=lat*Math.PI/180,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;return [(x-M.ox)/M.w,(y-M.oy)/M.h]}
 const reconPlane=()=>S.vehicles.map(id=>VEH.find(v=>v.id===id)).filter(v=>v&&v.cat==='air'&&!v.locked).sort((a,b)=>(a.id==='cessna'?-1:0)-(b.id==='cessna'?-1:0))[0];
 let mapZoom=1,mapRAF=0;
+// round 9: the map is where a plane mission starts (Sky Force style). LAUNCH on a plane opens it with a launch bar for the next
+// town; FLY sends your plane from your last town to that one, then the mission loads. After a win the map opens again and
+// your team drives in and the town flips to yours: a stand-in for J's idea of a ground team taking the base, easy to swap
+// for a playable capture later. MAPL: the launch (vehicle, a town to show being taken), MAPFX: the animation playing
+let MAPL=null,MAPFX=null;
+function mapPos(n){const R=mapReg(),MI=MAPIMG[R],C=camp(),ch=cityChain(),ring=onPage2()&&C.open[ch[2]]?cityStops(ch[2]):[],j=n.id?ring.findIndex(x=>x.id===n.id):-1;
+  if(j<0) return ll2f(n.lat,n.lon).map(v=>clamp(v,.01,.99));const rc=ll2f(CITY[ch[2]].lat,CITY[ch[2]].lon);
+  return [rc[0]+135/MI.W*Math.cos(j/7*Math.PI*2-Math.PI/2),rc[1]+135/MI.H*Math.sin(j/7*Math.PI*2-Math.PI/2)].map(v=>clamp(v,.01,.99))}
+// where a city's missions start from: your base (or the Las Vegas base) on the map, or the last city in the middle of its ring
+const cityPt=c=>c===cityChain()[2]?CITY[c]:mapStart(),mapFrom=P=>P.done||!P.k?cityPt(P.city):P.stops[P.k-1];
+function mapLaunch(vid,capt){const v=VEH.find(x=>x.id===vid);if(!v) return;
+  if(v.cat!=='air'||!mapReg()||M){missionSheet(vid);return}
+  const P=campMission(),t=capt&&campStop(capt);closeSheet();MAPL={vid,capt:capt||null};MAPFX=null;mapPage=(t?t.c:P.city)===cityChain()[0]?0:1;openMap();
+  if(!capt&&!pageStops().some(x=>x.id===P.stop.id)){closeMap();missionSheet(vid)}}
+function mapLaunchHTML(){const v=VEH.find(x=>x.id===MAPL.vid);if(!v) return '';const P=campMission(),nxt=cityChain()[P.i+1],goNext=P.done&&nxt&&camp().open[nxt],why=!pilotFor()?'Put a crew member in a Hangar first':S.res.power<20?'Needs 20 power':vCond(v.id)<25?'Needs repairs first':S.exp&&S.exp.veh===v.id?'Away on a raid':'';
+  return `<div class="mlaunch"><div class="ml-i"><b>${esc(campTitle(P))}</b><span>${esc(P.tier.name)} · ${esc(v.name)}${P.newFeat.length?' · New: '+esc(P.newFeat.join(', ')):''}${why?' · '+esc(why):''}</span><div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<Math.min(7,P.won)?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div></div>
+    ${goNext?`<button class="btn" data-act="mcity" data-c="${nxt}">FLY FROM ${esc(CITY[nxt].name.toUpperCase())}</button>`:''}<button class="btn" data-act="mbrief">BRIEFING</button><button class="btn primary" data-act="mfly" ${why?'disabled':''}>${icon('plane')} FLY</button></div>`}
+function mapFly(){if(!MAPL) return;if(MAPFX&&MAPFX.kind==='capt'){MAPFX.t0=-1e9;mapFX($('#mplane'))}if(MAPFX) return;const v=VEH.find(x=>x.id===MAPL.vid),P=campMission();
+  if(!v||!pilotFor()||S.res.power<20||vCond(v.id)<25||(S.exp&&S.exp.veh===v.id)){missionSheet(MAPL.vid);return}
+  if(!pageStops().some(x=>x.id===P.stop.id)){mapPage=P.city===cityChain()[0]?0:1;openMap()}
+  MAPFX={kind:'fly',t0:performance.now(),dur:1800,a:mapPos(mapFrom(P)),b:mapPos(P.stop),done:()=>{const vid=MAPL&&MAPL.vid;closeMap();if(vid) startMission(vid)}};sfx('gate')}
+// after a win: your team drives in from the last town, then the town's marker flips to yours and the next one lights up
+function mapCapture(id){const t=campStop(id),pin=t&&[...document.querySelectorAll('#mapview .mpin')].find(x=>x.dataset.n===id);if(!pin) return;
+  const dot=pin.querySelector('.dot'),lb=pin.querySelector('.lbl'),own=dot.innerHTML,lab=lb?lb.innerHTML:'',nx=$('#mapview .mpin.next');dot.innerHTML=enemyArt(t.s.art||'raider');
+  if(lb) lb.textContent=(t.s.assault?CITY[t.s.assault].name:t.s.where)+' · Your team is on the way';pin.classList.add('capt-pre');if(nx) nx.classList.add('capt-wait');
+  MAPFX={kind:'capt',t0:performance.now(),dur:2600,a:mapPos(t.j>0?cityStops(t.c)[t.j-1]:cityPt(t.c)),b:mapPos(t.s),pin,own,lab,done:()=>{if(nx){nx.classList.remove('capt-wait');nx.classList.add('unlock')}}}}
+function mapFX(pl){const F=MAPFX,cv=$('#mcanvas'),sc=$('#mscroll');if(!cv||!sc){MAPFX=null;return}
+  const f=clamp((performance.now()-F.t0)/F.dur,0,1),ez=x=>x<.5?2*x*x:1-2*(1-x)*(1-x),W=cv.offsetWidth,H=cv.offsetHeight;
+  const at=(el,e)=>{const x=F.a[0]+(F.b[0]-F.a[0])*e,y=F.a[1]+(F.b[1]-F.a[1])*e;el.style.left=(x*100)+'%';el.style.top=(y*100)+'%';sc.scrollLeft=x*W-sc.clientWidth/2;sc.scrollTop=y*H-sc.clientHeight/2};
+  if(F.kind==='fly'){if(pl){pl.hidden=false;at(pl,ez(f));pl.style.transform=`translate(-50%,-50%) rotate(${Math.atan2((F.b[1]-F.a[1])*H,(F.b[0]-F.a[0])*W)*57.3+45}deg) scale(${1+.7*Math.sin(f*Math.PI)})`}}
+  else{const tm=$('#mteam');if(f<.6){if(tm){tm.hidden=false;at(tm,ez(f/.6))}}
+    else{if(tm) tm.hidden=true;if(!F.flipped){F.flipped=true;const d=F.pin.querySelector('.dot'),l=F.pin.querySelector('.lbl');F.pin.classList.remove('capt-pre');if(d) d.innerHTML=F.own;if(l) l.innerHTML=F.lab;F.pin.classList.add('capt');F.pin.insertAdjacentHTML('beforeend','<span class="stamp">CAPTURED!</span>');sfx('gate')}}}
+  if(f>=1){MAPFX=null;if(F.done) F.done()}}
 // the map is the campaign board (round 6): the road's towns taken (yours), the next mission's town (pulsing), the ones ahead
 // (numbered), and the base cities. Tap a town to see where it stands, or an open city to fly from there
 function mapHTML(){
@@ -3366,10 +3430,10 @@ function mapHTML(){
     <img src="${M.src}" alt="Map of the ${R==='moab'?'Moab':'Lake Tahoe'} to Las Vegas region">
     <svg viewBox="0 0 ${M.W} ${M.H}" preserveAspectRatio="none"><polyline class="road" points="${line}"/></svg>
     <button class="mpin home city" data-act="mcity" data-c="${hc}" style="left:${hl};top:${ht}"><span class="dot">${icon('door')}</span><span class="lbl">${esc(CITY[hc].name)}${C.city===hc?' · Flying from here':' · Tap to fly from here'}</span></button>
-    ${pins}<div id="mplane" class="mplane" hidden>${icon('plane')}</div>
+    ${pins}<div id="mplane" class="mplane" hidden>${icon('plane')}</div><div id="mteam" class="mteam" hidden>${icon('crew')}<span>YOUR TEAM</span></div>
     ${(MAP_FAR[R]||[]).map((f,i)=>{const go=!!f.region&&(onPage2()?f.region===mapHomeKey():f.region===ONWARD[mapHomeKey()]&&roadOpen()),pos=f.dir==='east'?'right:6px;top:38%':f.dir==='west'?'left:6px;top:38%':'right:6px;bottom:6px',lb=go?(onPage2()?'Back to '+REGION_NAME[f.region]:'Road to '+REGION_NAME[f.region]):f.name;
       return `<button class="mfar${go?' go':''}" data-act="${go?'mpage':'mfar'}" data-i="${i}" data-p="${onPage2()?0:1}" style="${pos}">${f.dir==='west'?'◂ ':''}${esc(lb)}${f.dir==='west'?'':' ▸'}</button>`}).join('')}
-  </div></div><div class="mfoot muted">Elevation: AWS Terrain Tiles (USGS, SRTM). Lakes: Natural Earth. State lines: US Census via us-atlas.</div>`;
+  </div></div>${MAPL?mapLaunchHTML():''}<div class="mfoot muted">Elevation: AWS Terrain Tiles (USGS, SRTM). Lakes: Natural Earth. State lines: US Census via us-atlas.</div>`;
 }
 function openMap(){
   if(!S) return;if(B){toast('Finish the battle first!','warn');return}
@@ -3380,17 +3444,19 @@ function openMap(){
   const C=camp(),nx=cityStops(C.city)[Math.min(6,C.st[C.city]||0)],sc=$('#mscroll'),m0=nx&&pageStops().some(x=>x.id===nx.id)?nx:mapStart(),[hx,hy]=ll2f(m0.lat,m0.lon),cv=$('#mcanvas');
   sc.scrollLeft=Math.max(0,hx*cv.offsetWidth-sc.clientWidth*.3);sc.scrollTop=Math.max(0,hy*cv.offsetHeight-sc.clientHeight*.35);
   cancelAnimationFrame(mapRAF);mapRAF=requestAnimationFrame(mapLoop);
+  if(MAPL&&MAPL.capt){mapCapture(MAPL.capt);MAPL.capt=null}
 }
-function closeMap(){const ov=$('#mapview');if(ov) ov.hidden=true;document.body.classList.remove('in-map');cancelAnimationFrame(mapRAF)}
+function closeMap(){MAPL=null;MAPFX=null;const ov=$('#mapview');if(ov) ov.hidden=true;document.body.classList.remove('in-map');cancelAnimationFrame(mapRAF)}
 function mapLoop(){const ov=$('#mapview');if(!ov||ov.hidden) return;const st=mstate(),pl=$('#mplane');
-  if(pl){const r=st.recon,n=r&&mapNodes().find(x=>x.id===r.id);if(r&&n){const o=r.from;const f=clamp((S.t+(performance.now()-tickAt)/1000-r.start)/(r.end-r.start),0,1),go=f<.5?f*2:2-f*2;
+  if(MAPFX) mapFX(pl);
+  else if(pl){const r=st.recon,n=r&&mapNodes().find(x=>x.id===r.id);if(r&&n){const o=r.from;const f=clamp((S.t+(performance.now()-tickAt)/1000-r.start)/(r.end-r.start),0,1),go=f<.5?f*2:2-f*2;
       const [x0,y0]=ll2f(o.lat,o.lon),[x1,y1]=ll2f(n.lat,n.lon);pl.hidden=false;pl.style.left=((x0+(x1-x0)*go)*100)+'%';pl.style.top=((y0+(y1-y0)*go)*100)+'%';pl.style.transform=`translate(-50%,-50%) rotate(${Math.atan2(y1-y0,x1-x0)*57.3+(f<.5?0:180)+45}deg)`}else pl.hidden=true}
   mapRAF=requestAnimationFrame(mapLoop)}
 // a town or city on the campaign board
 function mapNodeSheet(id){const t=campStop(id);if(!t) return;const C=camp(),s=t.s,c=t.c,city=CITY[c],isCity=!!s.assault,go=x=>`<button class="btn primary" data-act="mcity" data-c="${x}">FLY FROM ${esc(CITY[x].name.toUpperCase())}</button>`;let body='';
   if(isCity&&t.cityOpen) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>${esc(CITY[s.assault].name)} is yours</b><span>${C.city===s.assault?'Your crew is flying from here now.':'Switch here to fly its missions.'}</span></span></div>${C.city===s.assault?'':go(s.assault)}`;
   else if(t.taken) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>Taken</b><span>Your crew knocked out the gang here in mission ${t.j+1} from ${esc(city.name)}.</span></span></div>`;
-  else if(t.next) body=`<div class="muted">Next up: mission ${t.j+1} of 7 from ${esc(city.name)}. ${C.city===c?'Launch it from any plane in the Hangar.':'Switch to '+esc(city.name)+' and launch it from the Hangar.'}</div>${C.city===c?'':go(c)}`;
+  else if(t.next) body=`<div class="muted">Next up: mission ${t.j+1} of 7 from ${esc(city.name)}. ${C.city===c?'Launch it from any plane in the Hangar.':'Switch to '+esc(city.name)+' and launch it from the Hangar.'}</div>${C.city===c?(MAPL?`<button class="btn primary" data-act="go" data-v="${MAPL.vid}">${icon('plane')} FLY THIS MISSION</button>`:''):go(c)}`;
   else body=`<div class="muted">Mission ${t.j+1} of 7 from ${esc(city.name)}${C.open[c]?'':' (that city is still locked)'}. ${isCity?'Win it and '+esc(CITY[s.assault].name)+' opens as a base you can fly from.':'Win the missions before it first.'}</div>`;
   openSheet(esc(isCity?CITY[s.assault].name:s.where),`<div class="muted">${esc(s.name)}</div>${body}`)}
 function mapNodeSheetOld(id){
@@ -3430,7 +3496,7 @@ function baseLock(b){
   return '';
 }
 const memberPow=c=>3+eff(c,'aim')*1.2+eff(c,'str')*.8+(WEAPONS[curGear(c,'weapon')].dmg||0)*1.6+armorDef(c)*2.2+physOf(c)*2;
-const vehPow=v=>v?(4+(v.arm||0)*2+VWEAPONS[vUp(v).wpn].dmg*1.2+(vUp(v).arm-1)*3+(vUp(v).spd-1)*1.5)*condMul(v):0;
+const vehPow=v=>{if(!v) return 0;const t=vSt0(v);return (4+(v.arm||0)*2+VWEAPONS[vUp(v).wpn].dmg*1.2+t.arm*1.2+t.eng*.6+t.dmg*.5+t.rate*.4)*condMul(v)};
 const expChance=(P,E)=>clamp(1/(1+Math.exp(-4*(P/E-1))),.03,.97);
 let expPlan=null;
 function expeditionSheet(tabs){
@@ -3994,7 +4060,7 @@ const GUN_BURST=4,GUN_GAP=.55,GUN_TRACER=3,GUN_AMMO=500,GUN_FAST=1.6,gunCadence=
 const MILE=402,MSL_LOCK_T=3,MSL_LOCK_CONE=.77,MSL_HOLD_CONE=.5,MSL_FREE_CONE=.8,MSL_FREE_R=900,MSL_HARD=.4,lockTime=v=>MSL_LOCK_T,lockRange=cruise=>clamp(cruise*7,MILE*2,MILE*2.5);
 // the radar scope (top right) reaches three miles (four for fast jets), and bad guys show up before they're in range
 const radarRange=cruise=>clamp(cruise*9,MILE*3,MILE*4);
-const mslCount=v=>v.cat==='air'?(MSL_N[v.id]||4):0;
+const mslCount=v=>v.cat==='air'?(MSL_N[v.id]||4)+(vSt0(v).msl||0):0,gunAmmo=v=>GUN_AMMO+50*(vSt0(v).ammo||0);
 // points for everything you hit or fly through
 const PTS={box:20,drone:100,bot:150,jet:300,truck:250,mine:75,balloon:60,block:80,radar:500,camp:400,ring:50,gate:250,bull:250,token:25,ghost:1000,arch:500,outpost:1500,dodge:50,recon:200,bunker:300,dish:150,turret:200,wall:60,barricade:60,over:60,gap:100,tunnel:150};
 // round 7 (J and Phoenix): no more comic words. The status readout just names what you knocked out and what it's worth
@@ -4928,7 +4994,7 @@ function buildMission(v,mk,route,pilot,plan){
   const FM=v.cat==='air'?flightModel(v):null;
   // the course comes first, because a road is cut into the terrain before the terrain is built
   const cell=size/(n-1),tier=plan?plan.tier:MTIERS[tierOf()],VU=vUp(v),VW=misWpn(v);
-  const maxS=(FM?comp(FM.vmax):(v.cat==='sea'?28+v.spd*9:20+v.spd*10)*(1+.05*(VU.spd-1)))*(.85+.15*condMul(v));
+  const maxS=(FM?comp(FM.vmax):(v.cat==='sea'?28+v.spd*9:20+v.spd*10)*engMul(v))*(.85+.15*condMul(v));
   const cruise=FM?((S.assist||'casual')==='casual'?Math.min(comp(FM.vmax*.72)*STAR_K,STAR_MAX):comp(FM.vmax*.72)):maxS*.85;
   const baseG=[t.base[0]*sc,t.base[1]*sc];
   const startG=v.cat==='sea'?snap(markP(ROUTES[mk].seaStart),true):v.cat==='ground'?snap(baseG,false):baseG;
@@ -4957,7 +5023,7 @@ function buildMission(v,mk,route,pilot,plan){
       <div class="stick-zone" id="m-stick"><div class="stick-base" id="m-sbase" hidden><div class="stick-knob" id="m-knob"></div></div></div>
       <div class="stick-hint" id="m-hint">${ctlHint(v,FM)}</div>${v.cat==='air'?`<button class="ap${S.autopilot?' on':''}" id="m-ap"><i></i>AUTOPILOT <b>${S.autopilot?'ON':'OFF'}</b></button>`:''}
       ${v.cat==='air'?'<div class="thr" id="m-thr"><span>THROTTLE</span><i id="m-thri" style="height:60%"></i></div><button class="boost" id="m-boost">BOOST</button>':'<div class="pedals"><button class="pedal brake" id="m-brake">BRAKE</button><button class="pedal gas" id="m-gas">GAS</button></div>'}
-      <button class="fire ${v.cat==='air'?'':'solo'}" id="m-fire">${v.cat==='air'?'<i class="heat" id="m-heat"></i>':''}${icon('target')}${v.cat==='air'&&!VW.beam?'<b class="ammo" id="m-ammo">'+GUN_AMMO+'</b>':''}<span id="m-firel">FIRE</span></button>${v.cat==='air'?`<button class="msl" id="m-msl">${icon('rocket')}<b id="m-msln">${mslCount(v)}</b><span>MISSILE</span></button>`:''}
+      <button class="fire ${v.cat==='air'?'':'solo'}" id="m-fire">${v.cat==='air'?'<i class="heat" id="m-heat"></i>':''}${icon('target')}${v.cat==='air'&&!VW.beam?'<b class="ammo" id="m-ammo">'+gunAmmo(v)+'</b>':''}<span id="m-firel">FIRE</span></button>${v.cat==='air'?`<button class="msl" id="m-msl">${icon('rocket')}<b id="m-msln">${mslCount(v)}</b><span>MISSILE</span></button>`:''}
     </div>`;
 
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:type==='recon'});
@@ -5211,8 +5277,8 @@ function buildMission(v,mk,route,pilot,plan){
   M={v,mk,type,armed:true,realArmed:armed,renderer,scene,camera,stops,idx:0,P,FM,tier,cruise,course,foes:[],orbs:[],fx:[],sp:[],loot:[],enc,encI:0,lane,laneMesh,ringK,gw,gh,lri:0,gateRun:0,score:0,scoreMax,combo:1,ci:0,prog:0,off:0,offD:0,shake:0,drones:[],shots:[],bits:[],puffs:[],flash:0,ko:0,hits:0,photos:0,cam:'chase',intro:3.2,input:{x:0,y:0,fire:false},keys:{},t:0,last:performance.now(),done:false,spawned:false,fireCd:0,raf:0,
     maxS,heightAt,waterAt,size,root,lastBonk:-9,model,ringMat,ringNext,kit:foeKit(T,renderer),fxSph:new T.SphereGeometry(1,12,8),fxRing:new T.RingGeometry(.82,1,40),orbGeo:new T.SphereGeometry(1.5,12,8),orbMat:new T.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),orbGood:new T.MeshBasicMaterial({color:0x7ff0f3,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),shotGeo:VW.rocket?new T.CylinderGeometry(.35,.35,2.6,8).rotateX(Math.PI/2):v.cat==='air'?new T.BoxGeometry(.45,.45,1):new T.BoxGeometry(.32,.32,1),shotMat:new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
     puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xffcfa8,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;f.add(atmGlow(T,0xffb070,5,.5));scene.add(f);return f})(),
-    beam:VW.beam?(()=>{const b=new T.Mesh(new T.CylinderGeometry(.25,.25,1,6,1,true).rotateX(Math.PI/2).translate(0,0,.5),new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));b.visible=false;scene.add(b);return b})():null,wpn:VW,heat:0,hot:false,gunSide:0,guns:v.cat==='air'?model.userData.guns||null:null,msl:mslCount(v),mslMax:mslCount(v),missiles:[],mslCd:0,mslShot:0,mslHits:0,mslMesh:v.cat==='air'?mslMesh(T):null,armMul:1/(1+.25*(VU.arm-1))/condMul(v),intel:0,bitGeo:new T.BoxGeometry(1.4,1.4,1.4),bitMat:toonMat(T,0x9a6a3a),VEX,minElev:t.min,low:!!course.low,run,radarUp:42+gh,radar:0,spotted:0,arch,treeGrid:course.low?TG:null,radarMesh,
-    obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?GUN_AMMO:0,ammo:v.cat==='air'&&!VW.beam?GUN_AMMO:0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
+    beam:VW.beam?(()=>{const b=new T.Mesh(new T.CylinderGeometry(.25,.25,1,6,1,true).rotateX(Math.PI/2).translate(0,0,.5),new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));b.visible=false;scene.add(b);return b})():null,wpn:VW,heat:0,hot:false,gunSide:0,guns:v.cat==='air'?model.userData.guns||null:null,msl:mslCount(v),mslMax:mslCount(v),missiles:[],mslCd:0,mslShot:0,mslHits:0,mslMesh:v.cat==='air'?mslMesh(T):null,armMul:1/(1+.1*vSt(v).arm)/condMul(v),gunMul:1+.1*vSt(v).dmg,rateMul:1/(1+.05*vSt(v).rate),intel:0,bitGeo:new T.BoxGeometry(1.4,1.4,1.4),bitMat:toonMat(T,0x9a6a3a),VEX,minElev:t.min,low:!!course.low,run,radarUp:42+gh,radar:0,spotted:0,arch,treeGrid:course.low?TG:null,radarMesh,
+    obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?gunAmmo(v):0,ammo:v.cat==='air'&&!VW.beam?gunAmmo(v):0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
     slugMat:VW.gun&&v.cat==='air'?new T.MeshPhongMaterial({color:0x9aa1a8,specular:0xffffff,shininess:110,emissive:0x1e2226}):null,
     trGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.36,.14,1,6).rotateX(Math.PI/2):null,trMat:new T.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
     trCoreMat:new T.MeshBasicMaterial({color:0xffe9d6,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}),
@@ -5482,7 +5548,7 @@ function flyStep(dt,ix,iy,k){
 }
 // hit test for fast rounds: does the path from a to b pass within r of p
 function segHit(a,b,p,r){const ab=b.clone().sub(a),t=clamp(p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-6),0,1);return a.clone().addScaledVector(ab,t).distanceTo(p)<r}
-function hitAim(a,n0,how){const n=n0||((M.wpn.dmg||4)>=20?2:1);M.hitT=M.t;
+function hitAim(a,n0,how){const n=n0||((M.wpn.dmg||4)>=20?2:1)*(M.gunMul||1);M.hitT=M.t;
   if(a.e) return foeHit(a.e,n,how);
   if(a.t&&a.t.alive){a.t.hp-=n;spark(a.p,0xffc890,5);sfx('tick');
     if(a.t.hp<=0){a.t.alive=false;M.hits++;
@@ -5703,13 +5769,13 @@ function missionLoop(now){
       let reach=700,hitA=null;for(const a of aimables){const to=a.p.clone().sub(me),L=to.dot(bd);if(L>0&&L<reach&&me.clone().addScaledVector(bd,L).distanceTo(a.p)<a.r){reach=L;hitA=a}}
       const end=me.clone().addScaledVector(bd,reach),show=(b,from)=>{const d=end.clone().sub(from),L=d.length()||1;b.visible=true;b.position.copy(from);b.scale.set(1,1,L);b.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),d.divideScalar(L))};
       if(twin&&M.beam2){show(M.beam,gunAt(0));show(M.beam2,gunAt(1))}else show(M.beam,muzzle);
-      if(hitA&&M.fireCd<=0){M.fireCd=W.rate;hitAim(hitA)}}
+      if(hitA&&M.fireCd<=0){M.fireCd=W.rate*(M.rateMul||1);hitAim(hitA)}}
     else if(M.fireCd<=0&&M.ammoMax&&M.ammo<=0){M.fireCd=.3;sfx('tick');if(M.t-(M.dryT||-9)>2.5){M.dryT=M.t;warn('OUT OF AMMO! FLY THROUGH AN AMMO RING',1.6)}}
     else if(M.fireCd<=0){
       // the wings take turns at a fast, steady clip (rockets and railgun slugs keep their own slower pace). Real guns (gun:true)
       // fire plain gray metal rounds with a short hot tracer every third round, a puff of gun smoke at the muzzle and a sharp
       // crack. Round 7: planes count their rounds (GUN_AMMO to start), and the rounds fly GUN_FAST times as fast
-      M.fireCd=twin?(W.rocket||W.pierce?clamp(W.rate/2,.035,1):gunCadence(W)*rnd(.94,1.06)):W.rate;
+      M.fireCd=(twin?(W.rocket||W.pierce?clamp(W.rate/2,.035,1):gunCadence(W)*rnd(.94,1.06)):W.rate)*(M.rateMul||1);
       if(M.ammoMax){M.ammo--;M.ammoUsed=(M.ammoUsed||0)+1;if(M.ammo===100){feed('AMMO LOW','100 rounds left','bad');sfx('tick')}ammoUI()}
       const slug=!!M.slugMat&&M.shotN++%GUN_TRACER!==0,tr=!slug&&!!M.trGeo;let s;
       if(tr){s=new T.Mesh(M.trGeo,M.trMat);const core=new T.Mesh(M.trGeo,M.trCoreMat);core.scale.set(.42,.42,.55);core.position.z=.22;s.add(core);const gw=new T.Sprite(M.trGlow);gw.scale.setScalar(4.2);gw.position.z=.3;s.add(gw)}
@@ -6085,9 +6151,10 @@ function finishMission(won){
         ${firstTime?`<div class="muted" style="font-size:12px">${air?'First discovery: +1 Adventure Point too.':'First discovery bonus: +$25,000 and +1 Adventure Point.'}</div>`:''}
         ${bulls&&!air?`<div class="muted" style="font-size:12px">Bullseye checkpoints: ${bulls} (+${money(1000*bulls)})</div>`:''}${missed?`<div class="muted" style="font-size:12px">Missed: ${missed}. Go through each checkpoint for the full reward.</div>`:''}
         ${prize}${np?`<div class="muted" style="font-size:12px">Mission wins: ${S.mwins}. Next prize: ${esc(np.v.name)} in ${np.left} more win${np.left>1?'s':''}.</div>`:''}
-        <button class="btn primary" data-close>BACK TO BASE</button>`);
+        ${adv&&air&&mapReg()?`<button class="btn primary" data-act="mcapt" data-v="${v.id}" data-n="${esc(adv.stop.id||'')}">${icon('crew')} SEE YOUR TEAM TAKE ${esc((adv.stop.assault?CITY[adv.stop.assault].name:adv.stop.where).toUpperCase())}</button>`:''}
+        <div class="row"><button class="btn" data-act="show" data-v="${v.id}">${icon('build')} UPGRADE THE ${esc(v.name.toUpperCase())}</button><button class="btn${adv&&air&&mapReg()?'':' primary'}" data-close>BACK TO BASE</button></div>`);
     } else {
-      openSheet('Mayday!',`${badge('chute')}<div class="muted" style="text-align:center">Your pilot parachuted out safely and the ${esc(v.name)} got towed home. Try again any time, or pick ROOKIE for an easier run.</div><button class="btn primary" data-close>BACK TO BASE</button>`);
+      openSheet('Mayday!',`${badge('chute')}<div class="muted" style="text-align:center">Your pilot parachuted out safely and the ${esc(v.name)} got towed home. Try again any time, or pick ROOKIE for an easier run. Upgrading its armor helps too.</div><div class="row"><button class="btn" data-act="show" data-v="${v.id}">${icon('build')} UPGRADE THE ${esc(v.name.toUpperCase())}</button><button class="btn primary" data-close>BACK TO BASE</button></div>`);
     }
     renderWorld();save();
   },won?1300:900);
@@ -6373,7 +6440,8 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='htab'){hangarTab=b.dataset.t;hangarSheet()}
   else if(a==='show') showroomSheet(b.dataset.v);
   else if(a==='buy'){const v=VEH.find(x=>x.id===b.dataset.v);if(S.res.credits<v.cost)return;S.res.credits-=v.cost;if(v.tech)S.res.tech-=v.tech;addVehicle(v.id,100);renderWorld();save();toast(v.name+' added to your Hangar!','ok');showroomSheet(v.id)}
-  else if(a==='vup'){const v=VEH.find(x=>x.id===b.dataset.v),u=vUp(v),k=b.dataset.k,cost=vUpCost(v,u[k]);if(u[k]>=5||S.res.credits<cost||hangarLv()<4)return;S.res.credits-=cost;u[k]++;S.xp+=10;save();updateHUD();toast(`${v.name}: ${k==='spd'?'Engine':'Armor'} upgraded to level ${u[k]}!`,'ok');showroomSheet(v.id)}
+  else if(a==='vup'){const v=VEH.find(x=>x.id===b.dataset.v),t=VSTEPS.find(x=>x.k===b.dataset.k);if(!v||!t||!S.vehicles.includes(v.id)) return;const st=vSt(v),L=st[t.k],cost=stepCost(v,L);if(L>=t.max||S.res.credits<cost) return;
+    S.res.credits-=cost;st[t.k]=L+1;S.xp+=5;save();updateHUD();toast(`${v.name}: ${t.name} step ${L+1} of ${t.max}. ${t.desc(L+1,v)}!`,'ok');showroomSheet(v.id)}
   else if(a==='vfix'){const v=VEH.find(x=>x.id===b.dataset.v);if(!v||hangarLv()<2) return;const c=repairCost(v);if(S.res.credits<c||vCond(v.id)>=100) return;S.res.credits-=c;if(S.vcond) delete S.vcond[v.id];save();updateHUD();toast(v.name+' is repaired: Mint!','ok');showroomSheet(v.id)}
   else if(a==='vwpn'){const v=VEH.find(x=>x.id===b.dataset.v),u=vUp(v),w=VWEAPONS[u.wpn+1];if(!w||u.wpn>=v.wcap||S.res.credits<w.cost||(w.tech&&S.res.tech<w.tech))return;S.res.credits-=w.cost;if(w.tech)S.res.tech-=w.tech;u.wpn++;S.xp+=10;save();updateHUD();toast(`${v.name} now has a ${w.name}!`,'ok');showroomSheet(v.id)}
   else if(a==='sitem') storePick(b.dataset.key);
@@ -6382,8 +6450,9 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='vsell-yes'){const v=VEH.find(x=>x.id===b.dataset.v);if(!v||!canSell(v)) return;const cash=sellValue(v);S.res.credits+=cash;S.vehicles=S.vehicles.filter(x=>x!==v.id);if(S.vup) delete S.vup[v.id];if(S.vcond) delete S.vcond[v.id];stopShowroom();renderWorld();save();toast('Sold the '+v.name+' for '+money(cash)+'!','ok');storeTab='sell';storeSheet()}
   else if(a==='store') storeSheet();
   else if(a==='recruit') recruit();
-  else if(a==='launch') missionSheet(b.dataset.v);
-  else if(a==='go') startMission(b.dataset.v);
+  else if(a==='launch') mapLaunch(b.dataset.v);
+  else if(a==='mcapt') mapLaunch(b.dataset.v,b.dataset.n);
+  else if(a==='go'){const mv=$('#mapview');if(MAPL&&mv&&!mv.hidden){closeSheet();MAPL.vid=b.dataset.v;sfxInit();mapFly()}else startMission(b.dataset.v)}
   else if(a==='m-resume'){closeSheet();if(M){M.paused=false;M.last=performance.now()}}
   else if(a==='m-mode'){S.assist=b.dataset.k;S.starMode1=1;save();closeSheet();if(M){M.paused=false;M.last=performance.now();const ab=$('#m-assist');if(ab) ab.textContent='MODE: '+MODE_NAME[S.assist];ctlModeUI();
     toast(S.assist==='casual'?'Starfighter: BOOST, barrel rolls and AUTOPILOT are ready.':S.assist==='assisted'?'Assisted: real flying with a throttle. Roll and pull to turn; it levels itself, but you can stall.':'Real pilot: full control. Stalls, G-forces and crashes are real.','ok')}}
@@ -6405,7 +6474,7 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='sb-exit'){try{localStorage.setItem('based-mode','real')}catch(err){}save();location.hash='';location.reload()}
   else if(a==='sb-lv'){const L=clamp(+b.dataset.l,1,100);let x=0;for(let l=1;l<L;l++)x+=xpNeed(l);S.xp=x+1;S.lastLv=L;renderWorld();save();toast(`Base set to Level ${L}.`,'ok');$('#b-gear').click()}
   else if(a==='sb-veh'){VEH.forEach(v=>{if(!v.locked&&!S.vehicles.includes(v.id)) S.vehicles.push(v.id)});renderWorld();save();toast('Every vehicle is in your Hangar!','ok')}
-  else if(a==='sb-max'){VEH.forEach(v=>{if(v.locked) return;const u=vUp(v);u.spd=5;u.arm=5;u.wpn=v.wcap||0});S.turrets.forEach(t=>{if(t) t.lvl=TUR_MAX});Object.values(S.rooms).forEach(r=>r.lvl=5);renderWorld();save();toast('Maxed every turret, room and vehicle.','ok')}
+  else if(a==='sb-max'){VEH.forEach(v=>{if(v.locked) return;const u=vUp(v);u.spd=5;u.arm=5;u.wpn=v.wcap||0;u.st={arm:10,eng:10,dmg:10,rate:10,msl:6,ammo:10}});S.turrets.forEach(t=>{if(t) t.lvl=TUR_MAX});Object.values(S.rooms).forEach(r=>r.lvl=5);renderWorld();save();toast('Maxed every turret, room and vehicle.','ok')}
   else if(a==='sb-gear'){S.crew.forEach(c=>{c.weapon='rail';c.armor='nano';c.str=8});renderWorld();save();toast('Whole crew got Gauss Rifles and Nano Suits!','ok')}
   else if(a==='sb-clone'){closeSheet();S.arrivals=Math.max(S.arrivals,3);S.uid++;arrival(true)}
   else if(a==='sb-raid'){closeSheet();startBattle(makeWave(),false)}
@@ -6434,11 +6503,13 @@ function recruitSheet(){
     <div class="muted" style="font-size:12px">${full?'No bunks left. Go inside the base and build Sleeping Quarters.':poor?'You need $2,500.':'Tap BASE to go inside and give them a job.'}</div>`)}
 function recruit(){ if(S.res.credits<2500){toast('Recruiting costs $2,500.','warn');return} if(S.crew.length>=crewCap()){toast('No bunks left! Build Sleeping Quarters first.','warn');return} S.res.credits-=2500; closeSheet(); arrival(false) }
 $('#b-store').onclick=()=>storeSheet();
-$('#mapbtn').onclick=()=>openMap();
+$('#mapbtn').onclick=()=>{MAPL=null;openMap()};
 $('#citybtn').onclick=()=>{if(S&&!B) citySheet()};
 $('#defbtn').onclick=()=>{if(S&&!B) defenseSheet()};
 document.addEventListener('click',e=>{const b=e.target.closest('#mapview [data-act]');if(!b) return;const a=b.dataset.act;
   if(a==='mclose') closeMap();
+  else if(a==='mfly'){sfxInit();mapFly()}
+  else if(a==='mbrief'){if(MAPL) missionSheet(MAPL.vid)}
   else if(a==='mcity'){setCity(b.dataset.c);openMap()}
   else if(a==='citysheet') citySheet();
   else if(a==='mpage'){mapPage=+b.dataset.p;openMap()}
