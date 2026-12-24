@@ -3021,10 +3021,10 @@ function camp(){if(!S.camp){const ch=cityChain(),st=S.map||{},own=st.own||{},rea
   const C=S.camp;if(!C.open[C.city]) C.city=cityChain()[0];return C}
 // how hard a mission is: 0 at your home city's first mission, up a seventh each mission and one more each city. The new bad
 // guys roll out as it climbs (CAMP_FEATS), and the outpost's armor grows with it
-const CAMP_FEATS=[[.14,'a slow recon plane'],[.28,'gang forts and fast buggies'],[.42,'mini turrets'],[.5,'drones, bunkers and turrets that shoot back'],[.57,'satellite dishes and pickups with guns'],
-  [.85,'tougher red drones'],[1,'bigger squads, two turrets a fort and armored SUVs'],[1.28,'an enemy jet'],[2.14,'two enemy jets']];
+const CAMP_FEATS=[[0,'bad guys that run for their base and shoot back, helicopters, a bomber and a giant base defender'],[.14,'a slow recon plane'],[.28,'gang forts and fast buggies'],[.42,'mini turrets'],[.5,'guns that hit harder'],
+  [.57,'satellite dishes, pickups with guns, an enemy jet and two helicopters at a time'],[.85,'tougher red drones'],[1,'bigger squads, two turrets a fort, armored SUVs and a second bomber'],[1.28,'two enemy jets']];
 function campTier(d){const e=Math.min(d,3);return {name:d<1?'ROOKIE':d<2?'PILOT':'ACE',hp:d<.85?1:2,crash:Math.round(6+1.2*e),orb:d<.5?0:Math.round(4+e),drift:+(.07+.04*e).toFixed(3),rew:+(1+.3*d).toFixed(2),
-  group:d<1?2:3,jets:d<1.28?0:d<2.14?1:2,trucks:d<.5?0:d<1.5?1:2,recon:d>=.14,fort:d<.28?0:d<.42?1:d<.57?2:3,mix:d<.28?['truck']:d<.57?['truck','buggy']:d<1?['pickup','truck','buggy']:['pickup','truck','buggy','suv'],d}}
+  group:d<1?2:3,jets:d<.57?0:d<1.28?1:2,trucks:d<.5?0:d<1.5?1:2,recon:d>=.14,fort:d<.28?0:d<.42?1:d<.57?2:3,mix:d<.28?['truck']:d<.57?['truck','buggy']:d<1?['pickup','truck','buggy']:['pickup','truck','buggy','suv'],d}}
 // the next plane mission from the city you fly from (once that city is cleared, a patrol to one of its stops)
 function campMission(){const C=camp(),c=C.city,ch=cityChain(),i=ch.indexOf(c),stops=cityStops(c),won=C.st[c]||0,done=won>=7,k=done?(S.mwins||0)%7:won,
   d=i+(done?1:k/7),dPrev=done?d:k?i+(k-1)/7:i-1+6/7;
@@ -3048,7 +3048,7 @@ function teamTake(c){const C=camp();if(!C.hold||C.hold[c]==null) return null;con
 const campTitle=P=>P.done?`Patrol · ${P.stop.where}`:`Mission ${P.k+1} of 7 · ${P.stop.assault?'Assault on '+CITY[P.stop.assault].name:P.stop.where}`;
 function campCard(P){const city=CITY[P.city],won=Math.min(7,P.won),nxt=cityChain()[P.i+1];
   if(P.hold) return `<div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<won?'on':j===P.k?'next':''}"></i>`).join('')}</div>
-    <div class="muted">${P.stop.assault?'The gang fortress':'The outpost'} at ${esc(P.stop.assault?CITY[P.stop.assault].name:P.stop.where)} is down. Send your ground team in to take the town.${P.k<6?` Then fly mission ${P.k+2} of 7.`:''}</div>`;
+    <div class="muted">${P.stop.assault?'The gang fortress':'The outpost'} at ${esc(P.stop.assault?CITY[P.stop.assault].name:P.stop.where)} is scouted and its defender is down. Send your ground team in to take the town.${P.k<6?` Then fly mission ${P.k+2} of 7.`:''}</div>`;
   return `<div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<won?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div>
     <div class="muted" style="font-size:12px">${esc(city.name)}${nxt?' to '+esc(CITY[nxt].name):' patrols'}: ${won} of 7 missions won.</div>
     <div class="muted">${P.done?`${esc(city.name)} is cleared. Fly a patrol to keep the gang away from ${esc(P.stop.where)}.${P.i===2?' More cities come in later updates.':''}`
@@ -3057,11 +3057,11 @@ function campCard(P){const city=CITY[P.city],won=Math.min(7,P.won),nxt=cityChain
     <div class="label">Difficulty: ${P.tier.name}</div>${P.newFeat.length?`<div class="muted" style="font-size:12px">New this mission: ${esc(P.newFeat.join(', '))}.</div>`:''}`}
 // what a mission did for the campaign, for the summary
 function campDone(adv,plan,missed){if(!plan) return '';
-  if(adv&&adv.hold){const s=adv.stop;return `<div class="muted"><b>${s.assault?'The gang fortress':'The outpost'} at ${esc(s.assault?CITY[s.assault].name:s.where)} is down!</b> Send your ground team in to take the town. You can do it now or later from the map.</div>`}
+  if(adv&&adv.hold){const s=adv.stop;return `<div class="muted"><b>The defender at ${esc(s.assault?CITY[s.assault].name:s.where)} is down and the ${s.assault?'fortress':'outpost'} is scouted!</b> Send your ground team in to take the town. You can do it now or later from the map.</div>`}
   if(adv&&adv.opened) return `<div class="li"><span class="thumb icon">${icon('plane')}</span><span class="grow"><b>${esc(CITY[adv.opened].name)} is open!</b><span>You won all 7 missions from ${esc(CITY[adv.cleared].name)} (+${money(adv.bonus)}). Fly from ${esc(CITY[adv.opened].name)} to keep going down the road.</span></span></div><button class="btn" data-act="mcity" data-c="${adv.opened}">FLY FROM ${esc(CITY[adv.opened].name.toUpperCase())}</button>`;
   if(adv&&adv.cleared) return `<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>${esc(CITY[adv.cleared].name)} is cleared!</b><span>All three cities are yours (+${money(adv.bonus)}). Patrols keep the gangs away until new cities come.</span></span></div>`;
   if(adv) return `<div class="muted">${esc(adv.stop.where)} is yours! Next: mission ${camp().st[plan.city]+1} of 7, ${esc(adv.next.assault?'the assault on '+CITY[adv.next.assault].name:adv.next.where)}.</div>`;
-  if(!plan.done&&missed) return `<div class="muted">The outpost at ${esc(plan.stop.where)} is still standing: fly mission ${plan.k+1} again to take it.</div>`;
+  if(!plan.done&&missed) return `<div class="muted">The defender at ${esc(plan.stop.assault?CITY[plan.stop.assault].name:plan.stop.where)} held the base: fly mission ${plan.k+1} again to beat it.</div>`;
   return ''}
 // switching the base city your crew flies from: the button on the main screen, the tabs on a mission card, or a city on the map
 const cityTabs=vid=>{const C=camp(),R=cityChain().filter(c=>C.open[c]);return R.length>1?`<div class="tabs">${R.map(c=>`<button data-act="mcity" data-c="${c}" data-v="${vid}" class="${c===C.city?'on':''}">${esc(CITY[c].name)}</button>`).join('')}</div>`:''};
@@ -3079,7 +3079,7 @@ function missionSheet(vid){
   const title={strike:'Strike Run',recon:'Recon Flight',rally:'Road Rally'}[type]+(v.cat==='sea'?' on the Lake':'');
   const what=v.cat==='sea'?'Three quick hops across the lake. Follow the rings on the water, blast the drones and floating mines, and reach the Badlands outpost.'
     :v.cat==='ground'?(type==='strike'?'Three quick hops down the road. Blast the road bots and road blocks, grab the gems, then knock out the radar at the Badlands outpost.':'Three quick hops down the road. Blast the road bots with your stun blaster, grab the gems, and drive through the last gate at the Badlands outpost.')
-    :(type==='strike'?'A low-level run from one place to another. Fly low through the pink boxes, steer around giant trees and rock towers, and stay under the radar. Blast drones, gang convoys, forts with bunkers and turrets, a recon plane and supply balloons, then destroy the enemy outpost at the end: it takes three missiles or a long burst from the guns.':'A low-level run from one place to another. Fly low through the pink boxes, steer around giant trees and rock towers, and stay under the radar, blasting drones and gang trucks with your wing guns. At the end the boxes lead you over the Badlands camp, and your camera snaps the photo by itself.');
+    :(type==='strike'?'A low-level run from one place to another. Fly low through the pink boxes, steer around giant trees and rock towers, and stay under the radar. Chase down drones, helicopters, bombers, jets and armed gang trucks running for their base (they shoot back), blast forts and supply balloons, then beat the giant defender at the gang base and fly over the outpost to scout it.':'A low-level run from one place to another. Fly low through the pink boxes, steer around giant trees and rock towers, and stay under the radar, blasting drones and gang trucks with your wing guns. At the end the boxes lead you over the Badlands camp, and your camera snaps the photo by itself.');
   const ti=tierOf();
   const done=S.found&&S.found[mk+':'+v.cat];
   const P=v.cat==='air'?campMission():null;
@@ -3399,7 +3399,7 @@ function mapLaunch(vid,team){const v=VEH.find(x=>x.id===vid);if(!v) return;
   const P=campMission();closeSheet();MAPL={vid,team:team||null};MAPFX=null;mapPage=(team||P.city)===cityChain()[0]?0:1;openMap();
   if(!team&&!pageStops().some(x=>x.id===P.stop.id)){closeMap();missionSheet(vid)}}
 function mapLaunchHTML(){const v=VEH.find(x=>x.id===MAPL.vid);if(!v) return '';const P=campMission(),nxt=cityChain()[P.i+1],goNext=P.done&&nxt&&camp().open[nxt],why=P.hold?'':!pilotFor()?'Put a crew member in a Hangar first':S.res.power<20?'Needs 20 power':vCond(v.id)<25?'Needs repairs first':S.exp&&S.exp.veh===v.id?'Away on a raid':'';
-  return `<div class="mlaunch"><div class="ml-i"><b>${esc(campTitle(P))}</b><span>${P.hold?'Outpost down. Send your ground team in to take the town.':esc(P.tier.name)+' · '+esc(v.name)+(P.newFeat.length?' · New: '+esc(P.newFeat.join(', ')):'')}${why?' · '+esc(why):''}</span><div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<Math.min(7,P.won)?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div></div>
+  return `<div class="mlaunch"><div class="ml-i"><b>${esc(campTitle(P))}</b><span>${P.hold?'Outpost scouted. Send your ground team in to take the town.':esc(P.tier.name)+' · '+esc(v.name)+(P.newFeat.length?' · New: '+esc(P.newFeat.join(', ')):'')}${why?' · '+esc(why):''}</span><div class="campdots">${[0,1,2,3,4,5,6].map(j=>`<i class="${j<Math.min(7,P.won)?'on':(!P.done&&j===P.k)?'next':''}"></i>`).join('')}</div></div>
     ${goNext?`<button class="btn" data-act="mcity" data-c="${nxt}">FLY FROM ${esc(CITY[nxt].name.toUpperCase())}</button>`:''}<button class="btn" data-act="mbrief">BRIEFING</button>${P.hold?`<button class="btn primary" data-act="mteam" data-c="${P.city}">${icon('crew')} SEND TEAM</button>`:`<button class="btn primary" data-act="mfly" ${why?'disabled':''}>${icon('plane')} FLY</button>`}</div>`}
 function mapFly(){if(!MAPL) return;if(MAPFX&&MAPFX.kind==='capt'){MAPFX.t0=-1e9;mapFX($('#mplane'))}if(MAPFX) return;const v=VEH.find(x=>x.id===MAPL.vid),P=campMission();
   if(P.hold){mapTeam(P.city);return}
@@ -3470,7 +3470,7 @@ function mapLoop(){const ov=$('#mapview');if(!ov||ov.hidden) return;const st=mst
 function mapNodeSheet(id){const t=campStop(id);if(!t) return;const C=camp(),s=t.s,c=t.c,city=CITY[c],isCity=!!s.assault,go=x=>`<button class="btn primary" data-act="mcity" data-c="${x}">FLY FROM ${esc(CITY[x].name.toUpperCase())}</button>`;let body='';
   if(isCity&&t.cityOpen) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>${esc(CITY[s.assault].name)} is yours</b><span>${C.city===s.assault?'Your crew is flying from here now.':'Switch here to fly its missions.'}</span></span></div>${C.city===s.assault?'':go(s.assault)}`;
   else if(t.taken) body=`<div class="li"><span class="thumb icon">${icon('target')}</span><span class="grow"><b>Taken</b><span>Your crew knocked out the gang here in mission ${t.j+1} from ${esc(city.name)}.</span></span></div>`;
-  else if(t.hold) body=`<div class="li"><span class="thumb icon">${icon('crew')}</span><span class="grow"><b>Outpost down</b><span>Your plane knocked out the gang here. Send your ground team in to take the town.</span></span></div><button class="btn primary" data-act="mteam" data-c="${c}">${icon('crew')} SEND THE GROUND TEAM</button>`;
+  else if(t.hold) body=`<div class="li"><span class="thumb icon">${icon('crew')}</span><span class="grow"><b>Outpost scouted</b><span>Your plane beat the gang's defender here. Send your ground team in to take the town.</span></span></div><button class="btn primary" data-act="mteam" data-c="${c}">${icon('crew')} SEND THE GROUND TEAM</button>`;
   else if(t.next) body=`<div class="muted">Next up: mission ${t.j+1} of 7 from ${esc(city.name)}. ${C.city===c?'Launch it from any plane in the Hangar.':'Switch to '+esc(city.name)+' and launch it from the Hangar.'}</div>${C.city===c?(MAPL?`<button class="btn primary" data-act="go" data-v="${MAPL.vid}">${icon('plane')} FLY THIS MISSION</button>`:''):go(c)}`;
   else body=`<div class="muted">Mission ${t.j+1} of 7 from ${esc(city.name)}${C.open[c]?'':' (that city is still locked)'}. ${isCity?'Win it and '+esc(CITY[s.assault].name)+' opens as a base you can fly from.':'Win the missions before it first.'}</div>`;
   openSheet(esc(isCity?CITY[s.assault].name:s.where),`<div class="muted">${esc(s.name)}</div>${body}`)}
@@ -4078,19 +4078,20 @@ const MILE=402,MSL_LOCK_T=3,MSL_LOCK_CONE=.77,MSL_HOLD_CONE=.5,MSL_FREE_CONE=.8,
 const radarRange=cruise=>clamp(cruise*9,MILE*3,MILE*4);
 const mslCount=v=>v.cat==='air'?(MSL_N[v.id]||4)+(vSt0(v).msl||0):0,gunAmmo=v=>GUN_AMMO+50*(vSt0(v).ammo||0);
 // points for everything you hit or fly through
-const PTS={box:20,drone:100,bot:150,jet:300,truck:250,mine:75,balloon:60,block:80,radar:500,camp:400,ring:50,gate:250,bull:250,token:25,ghost:1000,arch:500,outpost:1500,dodge:50,recon:200,bunker:300,dish:150,turret:200,wall:60,barricade:60,over:60,gap:100,tunnel:150};
+const PTS={box:20,drone:100,bot:150,jet:300,truck:250,mine:75,balloon:60,block:80,radar:500,camp:400,ring:50,gate:250,bull:250,token:25,ghost:1000,arch:500,outpost:1500,dodge:50,recon:200,bunker:300,dish:150,turret:200,wall:60,barricade:60,over:60,gap:100,tunnel:150,bomber:400,parked:250,boss:2000};
 // round 7 (J and Phoenix): no more comic words. The status readout just names what you knocked out and what it's worth
 const FOE_NAME={drone:'DRONE',balloon:'SUPPLY BALLOON',bot:'ROBOT',block:'ROAD BLOCK',mine:'MINE',truck:'TRUCK',pickup:'GUN TRUCK',buggy:'BUGGY',suv:'SUV',jet:'ENEMY JET',recon:'RECON PLANE',
-  bunker:'BUNKER',dish:'RADAR DISH',turret:'TURRET',wall:'BARRIER',barricade:'BARRICADE',fuel:'FUEL TANK',heli:'HELICOPTER',sam:'MISSILE LAUNCHER',watch:'WATCHTOWER',crate:'CRATE'};
+  bunker:'BUNKER',dish:'RADAR DISH',turret:'TURRET',wall:'BARRIER',barricade:'BARRICADE',fuel:'FUEL TANK',heli:'HELICOPTER',sam:'MISSILE LAUNCHER',watch:'WATCHTOWER',crate:'CRATE',
+  bomber:'BOMBER',parked:'PARKED JET',btank:'TITAN TANK',bmech:'MEGA ROBOT',bfort:'SKY FORTRESS'};
 // on a plane run (round 7, J and Phoenix) everything is worth CASH: the FLIGHT BONUS, paid on top of the mission pay. Every
 // target has a value (big targets more), and so do the boxes, checkpoints, bullseyes, obstacles, the arch and a ghost run.
 // Kills that come within STREAK_T seconds of each other build a STREAK: each kill in a row pays STREAK_K (10 percent) more
 // of its value than the one before, up to double (STREAK_MAX); getting hit ends it. At the end: MAJOR_CASH for every big target, ALL_CASH for getting every target,
 // and TOTAL_CASH more for total destruction (every target and every crate). Cars and boats still score points
-const VAL={drone:500,balloon:400,crate:250,wall:400,barricade:400,turret:1500,dish:1000,pickup:1200,buggy:1000,truck:1500,suv:2000,recon:3000,bunker:3000,jet:4000,fuel:1500,heli:3000,sam:3500,watch:600,outpost:10000,
+const VAL={drone:500,balloon:400,crate:250,wall:400,barricade:400,turret:1500,dish:1000,pickup:1200,buggy:1000,truck:1500,suv:2000,recon:3000,bunker:3000,jet:4000,fuel:1500,heli:3000,sam:3500,watch:600,outpost:10000,bomber:6000,parked:2500,boss:25000,scout:5000,
   box:50,line:500,gate:500,bull:1000,over:300,gap:500,tunnel:750,dodge:250,ghost:5000,arch:2500,star:2500,camp:2000};
 const STREAK_T=4,STREAK_K=.1,STREAK_MAX=1,MAJOR_CASH=10000,ALL_CASH=50000,TOTAL_CASH=100000;
-const obsKey=o=>o.kind==='wall'?'over':o.kind==='tunnel'?'tunnel':o.kind==='gate'||o.kind==='bridge'?'gap':'dodge',foeVal=e=>e.kind==='drone'?(e.tough?750:VAL.drone):(VAL[e.model]||VAL[e.kind]||500),WRECKS=new Set(['truck','bunker','dish','turret','fuel','sam','watch']);
+const obsKey=o=>o.kind==='wall'?'over':o.kind==='tunnel'?'tunnel':o.kind==='gate'||o.kind==='bridge'?'gap':'dodge',foeVal=e=>e.kind==='drone'?(e.tough?750:VAL.drone):(VAL[e.model]||VAL[e.kind]||500),WRECKS=new Set(['truck','bunker','dish','turret','fuel','sam','watch','parked','boss']);
 function polyLen(p){let L=0;for(let i=1;i<p.length;i++) L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return L}
 function chaikin(p,it){for(let k=0;k<it;k++){if(p.length<3) return p;const q=[p[0]];for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1];q.push({x:a.x*.75+b.x*.25,z:a.z*.75+b.z*.25},{x:a.x*.25+b.x*.75,z:a.z*.25+b.z*.75})}q.push(p[p.length-1]);p=q}return p}
 function resample(p,step){const out=[{x:p[0].x,z:p[0].z,s:0}];let since=0,s=0;
@@ -4359,6 +4360,10 @@ function foeBoom(e){const T=window.THREE,p=e.p.clone(),k=e.kind,X=fxTex(T),V=(x,
   else if(k==='dish') fxBall(p,.8,{bits:8,bitCol:0xc9d1d9,sparks:16,sparkCol:0x9fe8ff,snd:'crack'});
   else if(k==='bunker') fxBall(p,1.6,{bits:16,bitCol:0x8f8d86,snd:'big',shake:1.4,dust:0x9a9488});
   else if(k==='turret'){fxBall(p,1.1,{bits:8,bitCol:0x2b3036,sparks:10});chunks(p,0x4a525c,1,16,1.8,2.2)}
+  // round 10: the bomber goes up in two blasts; a parked jet burns where it sits; the base's defender goes up in a long chain
+  else if(k==='bomber'){fxBall(p,2.6,{bits:16,bitCol:0x59606a,sparks:18,snd:'big'});later(.22,()=>fxBall(V(rnd(-6,6),0,rnd(-6,6)),1.4,{flash:false,bits:6,bitCol:0x59606a}))}
+  else if(k==='parked') fxBall(p,1.8,{bits:10,bitCol:0x5a4a4a,snd:'big',dust:0x8a7a62});
+  else if(k==='boss'){fxBall(p,3.4,{bits:24,bitCol:0x4f5440,sparks:24,snd:'big',shake:2,dust:0x8a7a62});[.25,.5,.8,1.1,1.45].forEach((t,i)=>later(t,()=>fxBall(V(rnd(-14,14),rnd(0,12),rnd(-14,14)),rnd(1.4,2.4),{flash:i%2===0,bits:8,bitCol:0x2b3036,shake:.8})))}
   else fxBall(p,1.2,{})}
 // what's left standing: a flattened bunker, a toppled dish, a turret with its gun blown off, a tipped-over truck, a burnt-out
 // fuel tank, a burnt launcher and a toppled watchtower
@@ -4369,7 +4374,10 @@ function wreckLook(e){const g=e.g,u=g.userData,burn=()=>g.traverse(o=>{if(o.isMe
   else if(e.kind==='truck'){g.rotation.z=(Math.random()<.5?-1:1)*.2;if(u.head) u.head.visible=false}
   else if(e.kind==='fuel'){g.scale.y*=.4;burn()}
   else if(e.kind==='sam'){if(u.head) u.head.visible=false;burn()}
-  else if(e.kind==='watch') g.rotation.z=(Math.random()<.5?-1:1)*1.25}
+  else if(e.kind==='watch') g.rotation.z=(Math.random()<.5?-1:1)*1.25;
+  else if(e.kind==='parked'){g.rotation.z=(Math.random()<.5?-1:1)*.15;burn()}
+  else if(e.boss==='tank'){burn();if(u.turret){u.turret.rotation.z=.18;u.turret.position.y-=1.5}}
+  else if(e.boss==='mech') burn()}
 function fxStep(dt){spStep(dt);for(const f of M.fx){f.t+=dt;const u=Math.min(1,f.t/f.dur);f.m.scale.setScalar(f.s0+(f.s1-f.s0)*(1-(1-u)*(1-u)));f.m.material.opacity=f.op*(1-u);if(u>=1){M.scene.remove(f.m);f.m.material.dispose()}}
   M.fx=M.fx.filter(f=>f.t<f.dur)}
 // the STATUS READOUT (round 6, J and Phoenix: the big comic pop-ups were distracting mid-flight): combos, kills, checkpoints and
@@ -4398,13 +4406,18 @@ function hurt(n,why){const P=M.P;P.hull-=n*M.armMul;M.combo=1;M.streak=0;M.shake
 
 // ---------- bad guys: drones, road bots, raider trucks, mines, balloons, road blocks and enemy jets ----------
 function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,sc=M.course.pts;
+  // round 10: a group that runs for its base starts behind the spot it was planned for and gets there just as you catch up
+  const act=M.actD||Math.max(M.radR*1.15,M.cruise*10),fleeS=u=>Math.max(en.s-act*u,(M.prog||0)+act*(1-u)*.6);
   const CR={drone:5,balloon:9,bot:2.5,block:4.5,mine:2.5,truck:3.5,jet:6,recon:6,bunker:6,dish:5,turret:3,wall:3,barricade:3};
   const at=s=>coursePoint(sc,s),add=(kind,g,o)=>{M.scene.add(g);const e=Object.assign({kind,g,p:g.position.clone(),r:9,cr:CR[kind]||4,hp:1,state:'live',t:0,ph:Math.random()*6},o||{});M.foes.push(e);
     if(kind==='crate') M.crateN++;else{M.tgtN++;M.tgtVal+=foeVal(e);if(MAJOR.has(kind)) M.majorN++}return e};
   // round 7: a stack of wooden supply crates on the ground (up to three in a row and one on top). Shoot them open: now and then one holds a bonus
   const crateStack=(s,lat,n)=>{const q=at(s);[[-4.6,0],[0,0],[4.6,0],[0,1]].slice(0,n).forEach(([a,up])=>{const x=q.x+q.nx*lat+q.dx*a,z=q.z+q.nz*lat+q.dz*a;if(M.waterAt(x,z)) return;
     const g=K.crate();g.position.set(x,M.heightAt(x,z)-.1+up*4.15,z);g.rotation.y=Math.atan2(q.dx,q.dz)+rnd(-.2,.2);add('crate',g,{r:4.5,cr:3,off:2,hp:1})})};
-  if(en.kind==='drones'){for(let k=0;k<en.n;k++){const s=en.s+k*rnd(10,40),p=at(s),lat=(k-(en.n-1)/2)*rnd(20,30)+rnd(-6,6),x=p.x+p.nx*lat,z=p.z+p.nz*lat;
+  // round 10 (J and Phoenix): on a plane run the drones fly away from you toward their base, low and weaving, guns aimed back
+  if(en.kind==='drones'&&v.cat==='air'){const u=FLEE_U.drone,s0=fleeS(u);for(let k=0;k<en.n;k++){const s=s0+k*rnd(10,30),p=at(s),lat=(k-(en.n-1)/2)*rnd(16,24)+rnd(-5,5),x=p.x+p.nx*lat,z=p.z+p.nz*lat,tough=tier.hp>1&&k%2===1,g=K.drone(tough);
+      g.position.set(x,Math.max(p.y+4,M.heightAt(x,z)+8),z);add('drone',g,{hp:tough?2:1,tough,sc:1.25,flee:true,s,lat,h:rnd(-2,12),u:u*(tough?.92:1),wa:rnd(4,9),wf:rnd(.6,1.1)})}}
+  else if(en.kind==='drones'){for(let k=0;k<en.n;k++){const s=en.s+k*rnd(10,40),p=at(s),lat=(k-(en.n-1)/2)*rnd(20,30)+rnd(-6,6),x=p.x+p.nx*lat,z=p.z+p.nz*lat;
       const tough=tier.hp>1&&k%2===1,g=K.drone(tough),gy=M.heightAt(x,z),y1=en.low?p.y+rnd(5,9):p.y+rnd(-10,12),y0=en.low?y1:Math.min(y1,gy+6);
       g.position.set(x,y0,z);add('drone',g,{hp:tough?2:1,tough,y0,y1,rise:y0<y1-8?1.4:0,cd:tier.orb?rnd(1,2.5):null,sc:1.25})}}
   else if(en.kind==='balloons'){[0,Math.random()<.5?-1:1].forEach((sd,k)=>{const p=at(en.s+k*rnd(40,90)),lat=sd*rnd(26,38),x=p.x+p.nx*lat,z=p.z+p.nz*lat,tg=makeTarget(T,'balloon');tg.g.position.set(x,p.y+(k?rnd(-4,8):0)-40,z);
@@ -4418,18 +4431,35 @@ function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,
   else if(en.kind==='mines'){[-16,0,16].forEach((lat,k)=>{const p=at(en.s+k*12),x=p.x+p.nx*lat,z=p.z+p.nz*lat,g=K.mine();g.position.set(x,p.y,z);add('mine',g,{r:4,hp:1,y0:p.y})})}
   else if(en.kind==='oncoming'||en.kind==='chase'){const ch=en.kind==='chase',s=ch?Math.max(0,M.prog-260):en.s+320,p=at(s),lat=ch?-4:-5,g=K.truck();
       g.position.set(p.x+p.nx*lat,M.heightAt(p.x,p.z),p.z+p.nz*lat);add('truck',g,{r:8,off:3,hp:3,s,lat,dir:ch?1:-1,chase:ch})}
-  else if(en.kind==='jets'){for(let k=0;k<en.n;k++){const p=at(en.s+k*80),lat=(k?1:-1)*rnd(20,40),g=K.jet();g.position.set(p.x+p.nx*lat,p.y+rnd(4,16),p.z+p.nz*lat);
-      add('jet',g,{r:10,hp:2,vel:new T.Vector3(-p.dx,0,-p.dz),mode:'in',cd:rnd(1,2)})}}
+  // round 10: enemy jets run for their base too, fast and weaving, with a tail gun
+  else if(en.kind==='jets'){const u=FLEE_U.jet,s0=fleeS(u);for(let k=0;k<en.n;k++){const s=s0+k*60,p=at(s),lat=(k?1:-1)*rnd(14,28),g=K.jet();g.position.set(p.x+p.nx*lat,p.y+rnd(10,22),p.z+p.nz*lat);
+      add('jet',g,{r:10,hp:tier.hp>1?3:2,flee:true,s,lat,h:rnd(10,22),u,wa:rnd(10,20),wf:rnd(.5,.8),vel:new T.Vector3(p.dx,0,p.dz)})}}
+  // round 10: attack helicopters flying low toward their base, and a slow gang bomber up a little higher (a big, easy target
+  // with a gunner in its tail who fires three at a time)
+  else if(en.kind==='helis'){const u=FLEE_U.heli,s0=fleeS(u);for(let k=0;k<en.n;k++){const s=s0+k*50,p=at(s),lat=(k%2?1:-1)*rnd(12,26),x=p.x+p.nx*lat,z=p.z+p.nz*lat,g=K.heli();g.position.set(x,Math.max(p.y+6,M.heightAt(x,z)+12),z);
+      add('heli',g,{r:8,cr:6,hp:tier.hp>1?4:3,flee:true,s,lat,h:rnd(4,12),u,wa:rnd(5,10),wf:rnd(.5,.9)})}}
+  else if(en.kind==='bombers'){const u=FLEE_U.bomber,s0=fleeS(u);for(let k=0;k<en.n;k++){const s=s0+k*90,p=at(s),lat=(k%2?1:-1)*rnd(10,24),x=p.x+p.nx*lat,z=p.z+p.nz*lat,g=K.bomber();g.position.set(x,Math.max(p.y+26,M.heightAt(x,z)+30),z);
+      add('bomber',g,{r:16,cr:12,hp:tier.hp>1?12:8,flee:true,s,lat,h:rnd(26,38),u,wa:rnd(4,8),wf:.4})}}
+  // round 10: the gang base at the end of the run: its defender (see bossStep), two parked gang jets and two gun turrets
+  else if(en.kind==='base'){const B=M.base;if(!B) return;const ty=B.type,o=BOSS[ty],g=K['boss_'+ty]();
+    if(ty==='fort'){const a=Math.atan2(-B.dz,-B.dx),r=BOSS_ORBIT,x=B.ox+Math.cos(a)*r,z=B.oz+Math.sin(a)*r;g.position.set(x,Math.max(B.y+BOSS_ALT,M.heightAt(x,z)+45),z);
+      M.bossE=add('boss',g,{r:o.r,cr:o.cr,hp:M.bossHP,max:M.bossHP,boss:ty,model:'b'+ty,name:o.name,title:o.title,ang:a,rad:r,h:BOSS_ALT,w:(Math.random()<.5?-1:1)*M.cruise*.3/r})}
+    else{const q=coursePoint(sc,B.s),lat=B.lat,x=q.x+q.nx*lat,z=q.z+q.nz*lat;g.position.set(x,M.heightAt(x,z),z);g.rotation.y=Math.atan2(q.dx,q.dz);
+      M.bossE=add('boss',g,{r:o.r,cr:o.cr,off:o.off,hp:M.bossHP,max:M.bossHP,boss:ty,model:'b'+ty,name:o.name,title:o.title,s0:B.s,lat0:lat})}
+    const put=(kind,gg,a,r,o2)=>{const x=B.ox+Math.cos(a)*r,z=B.oz+Math.sin(a)*r;if(M.waterAt(x,z)) return null;gg.position.set(x,M.heightAt(x,z)-.2,z);gg.rotation.y=rnd(0,6.283);return add(kind,gg,Object.assign({base:true},o2))},a0=Math.atan2(B.dz,B.dx);
+    [-.55,.55].forEach(da=>{const j=put('parked',K.jet(),a0+da,rnd(70,95),{r:9,cr:5,off:1,hp:2});if(j){j.g.position.y+=1.4;j.p.copy(j.g.position)}});
+    [Math.PI/2,-Math.PI/2].forEach(da=>put('turret',K.turret(),a0+da,rnd(55,80),{r:5,off:2.4,hp:3,cd:rnd(1.5,2.5),dmg:rearDmg()+.5}))}
   // planes: a gang convoy of trucks driving up the valley toward you on the ground beside the flight line (never on water).
   // Strafe them or lock a missile on from far out. PILOT and ACE trucks have a gun that lobs orbs
   // round 6: a mix of gang vehicles: a pickup with a gun in the back, a truck, a fast buggy and a tough SUV
   else if(en.kind==='convoy'){const sd=Math.random()<.5?-1:1,lats=[22,32,44,14].map(x=>x*sd).concat([22,32,44].map(x=>-x*sd));
-    for(let k=0;k<en.n;k++){const s=en.s+k*rnd(26,38),p=at(s),lat=lats.find(l=>!M.waterAt(p.x+p.nx*l,p.z+p.nz*l));if(lat==null) continue;
+    // round 10: the convoy drives away from you, toward its base (it used to come at you)
+    const c0=fleeS(FLEE_U.truck);for(let k=0;k<en.n;k++){const s=c0+k*rnd(26,38),p=at(s),lat=lats.find(l=>!M.waterAt(p.x+p.nx*l,p.z+p.nz*l));if(lat==null) continue;
       const mix=tier.mix||['pickup','truck','buggy','suv'],md=mix[(k+(en.v||0))%mix.length],g=K[md](),x=p.x+p.nx*lat,z=p.z+p.nz*lat,hp=md==='suv'?(tier.hp>1?5:4):md==='buggy'?2:(tier.hp>1?4:3);
-      g.scale.multiplyScalar(1.6);g.position.set(x,M.heightAt(x,z),z);add('truck',g,{r:9,cr:4.5,off:3.5,hp,s,lat,dir:-1,air:true,model:md,wk:md==='truck'?null:md,spd:md==='buggy'?15:9,cd:tier.orb&&md==='pickup'?rnd(1.5,3):null})}}
+      g.scale.multiplyScalar(1.6);g.position.set(x,M.heightAt(x,z),z);add('truck',g,{r:9,cr:4.5,off:3.5,hp,s,lat,dir:1,air:true,model:md,wk:md==='truck'?null:md,flee:true,u:FLEE_U[md]||FLEE_U.truck})}}
   // a slow gang recon plane a few seconds ahead, a little above the flight line, flying the same way: catch it from behind
   else if(en.kind==='recon'){const s=(M.prog||0)+Math.max(260,M.cruise*3.2),p=at(s),lat=(Math.random()<.5?-1:1)*rnd(8,18),g=K.recon();
-    g.position.set(p.x+p.nx*lat,p.y+rnd(16,24),p.z+p.nz*lat);add('recon',g,{r:10,hp:tier.hp>1?3:2,s,lat,vel:new T.Vector3(p.dx,0,p.dz),y1:rnd(16,24)})}
+    g.position.set(p.x+p.nx*lat,p.y+rnd(16,24),p.z+p.nz*lat);add('recon',g,{r:10,hp:tier.hp>1?3:2,s,lat,vel:new T.Vector3(p.dx,0,p.dz),y1:rnd(16,24),flee:true,u:FLEE_U.recon,h:rnd(16,24),wa:6,wf:.7})}
   // a gang fort beside the flight line, on dry ground on whichever side has room: a concrete bunker, mini turrets that swing toward
   // you, a satellite dish, a row of concrete barriers and a sandbag barricade with steel hedgehogs. On PILOT and ACE the bunker
   // and the turrets shoot orbs
@@ -4456,13 +4486,20 @@ function foeSpawn(en){const T=window.THREE,K=M.kit,c=M.course,v=M.v,tier=M.tier,
     put('fuel',K.fuel(),0,L0,{r:7,cr:5,off:4,hp:3});put('fuel',K.fuel(),16,L0+8,{r:7,cr:5,off:4,hp:3});
     put('watch',K.watch(),-18,L0-6,{r:6,cr:4,off:11,hp:2});
     crateStack(en.s-6,(L0-16)*sd,3+(Math.random()<.4?1:0));
-    if(d>=.5){const hl=put('heli',K.heli(),8,L0+18,{r:8,cr:6,off:0,hp:tier.hp>1?4:3,cd:tier.orb?rnd(1.6,3):null});hl.y0=hl.g.position.y+rnd(18,26);hl.g.position.y=hl.y0;hl.p.copy(hl.g.position)}
+    if(d>=.5){const hl=put('heli',K.heli(),8,L0+18,{r:8,cr:6,off:0,hp:tier.hp>1?4:3,wake:true});hl.y0=hl.g.position.y+rnd(18,26);hl.g.position.y=hl.y0;hl.p.copy(hl.g.position)}
     if(d>=1) put('sam',K.sam(),28,L0-2,{r:6,cr:5,off:2.5,hp:3,cd:tier.orb?rnd(2,3.2):null})}
   // and a few crates stacked somewhere along each hop
   else if(en.kind==='crates'){const sd=Math.random()<.5?-1:1;for(const L of [26,36,18]){const q=at(en.s);if(!M.waterAt(q.x+q.nx*L*sd,q.z+q.nz*L*sd)){crateStack(en.s,L*sd,2+Math.floor(Math.random()*3));break}}}
 }
-function foeShoot(from,dmg,speed){if(M.orbs.length>24) return;const T=window.THREE,P=M.P,m=new T.Mesh(M.orbGeo,M.orbMat);m.add(new T.Sprite(M.orbGlow));m.children[0].scale.setScalar(7.5);m.position.copy(from);M.scene.add(m);
-  const to=new T.Vector3(P.x,P.y,P.z).sub(from).normalize().multiplyScalar(speed||32);M.orbs.push({m,v:to,life:6,dmg});sfx('orb')}
+// round 10: o.lead aims where your plane will be when the shot gets there (you fly into it, so a slow orb can still hit
+// a fast plane), o.home bends it gently after you as it flies (a hard turn still gets you out of the way), o.err aims up
+// to that far off (so some miss) and o.sz makes a bigger shell (the defenders' cannons)
+function foeShoot(from,dmg,speed,o){if(M.orbs.length>40) return;o=o||{};const T=window.THREE,P=M.P,sp=speed||32,m=new T.Mesh(M.orbGeo,M.orbMat);m.add(new T.Sprite(M.orbGlow));m.children[0].scale.setScalar(7.5);m.position.copy(from);M.scene.add(m);
+  const aim=new T.Vector3(P.x,P.y,P.z);
+  if(o.lead&&P.q){const vp=new T.Vector3(0,0,-1).applyQuaternion(P.q).multiplyScalar(Math.max(0,P.speed)),r=aim.clone().sub(from),a=vp.dot(vp)-sp*sp,b=2*r.dot(vp),c=r.dot(r),D=b*b-4*a*c;
+    if(Math.abs(a)>1e-6&&D>=0){const q=Math.sqrt(D),t1=(-b-q)/(2*a),t2=(-b+q)/(2*a),t=t1>0&&t2>0?Math.min(t1,t2):Math.max(t1,t2);if(t>0&&t<6) aim.addScaledVector(vp,t)}}
+  if(o.err) aim.add(new T.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(0,o.err)));
+  const to=aim.sub(from).normalize().multiplyScalar(sp);M.orbs.push({m,v:to,life:6,dmg,sz:o.sz||1,home:o.home||0,sp});sfx('orb')}
 function foeHit(e,n,how){if(e.state!=='live') return;e.hp-=n;spark(e.p,0xffc890,5);sfx('tick');if(e.hp<=0) foeKill(e,how||'shot')}
 // knocked out: it blows up its own way, and you get its name and what it's worth in the readout (round 7). Crates don't
 // count as bad guys, but now and then one holds a bonus
@@ -4471,20 +4508,23 @@ function foeKill(e,how){if(e.state!=='live') return;const air=M.v.cat==='air',cr
   foeBoom(e);
   if(crate){M.crateKO++;crateLoot(e)}else{M.ko++;M.tgtKO++;if(MAJOR.has(e.kind)) M.majorKO++}
   score(half?Math.round(pts*.5):pts,e.p,FOE_NAME[e.model]||FOE_NAME[e.kind]||'TARGET',big,air?Math.round(foeVal(e)*(half?.5:1)):null);
-  if(e.kind==='drone'||e.kind==='jet'||e.kind==='recon'||e.kind==='heli'){e.state='ko';e.vy=e.kind==='drone'?-2:-6;e.t=0}
+  if(e.kind==='drone'||e.kind==='jet'||e.kind==='recon'||e.kind==='heli'||e.kind==='bomber'||e.boss==='fort'){e.state='ko';e.vy=e.kind==='drone'?-2:e.boss?-3:-6;e.t=0}
   else if(WRECKS.has(e.kind)){e.state='wreck';e.t=0;wreckLook(e)}else{e.state='gone';M.scene.remove(e.g)}
   const ko=$('#m-ko');if(ko) ko.textContent=M.ko}
 function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat==='air',fl=Math.hypot(fwd.x,fwd.z)||1,fx=fwd.x/fl,fz=fwd.z/fl,shield=(P.shieldT||0)>0,spin=(P.rollT||0)>0;
   for(const e of M.foes){if(e.state==='gone') continue;const g=e.g;e.t+=dt;
     if(e.state==='fade'){e.fade-=dt;g.scale.setScalar(Math.max(.001,e.sc0*e.fade/.5));if(e.fade<=0){e.state='gone';M.scene.remove(g)}continue}
-    if(e.state==='ko'){e.vy=Math.max(e.vy-14*dt,-30);g.position.y+=e.vy*dt;if(e.vel) g.position.addScaledVector(e.vel,dt*.6);g.rotation.z+=dt*5;g.rotation.x+=dt*2;
+    if(e.state==='ko'){e.vy=Math.max(e.vy-14*dt,-30);g.position.y+=e.vy*dt;if(e.vel) g.position.addScaledVector(e.vel,dt*(e.spd!=null?e.spd*.7:.6));{const k=e.boss?.15:e.kind==='bomber'?.3:1;g.rotation.z+=dt*5*k;g.rotation.x+=dt*2*k}
       e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=.07;puff(g.position,0x333333,1.6,1.1,3)}
-      if(g.position.y<M.heightAt(g.position.x,g.position.z)+.5||e.t>5){if(e.kind==='jet'||e.kind==='recon'||e.kind==='heli') fxBlast(g.position.clone(),1.2);e.state='gone';M.scene.remove(g)}continue}
+      if(g.position.y<M.heightAt(g.position.x,g.position.z)+.5||e.t>5){if(e.boss) fxBall(g.position.clone(),3.4,{bits:20,bitCol:0x59606a,snd:'big',shake:1.6,dust:0x8a7a62});else if(e.kind==='jet'||e.kind==='recon'||e.kind==='heli'||e.kind==='bomber') fxBlast(g.position.clone(),e.kind==='bomber'?2:1.2);e.state='gone';M.scene.remove(g)}continue}
     // wrecks smoke for a while: burning vehicles (black smoke and flames), a dusty bunker, a sparking dish
-    if(e.state==='wreck'){const burn=e.kind==='truck'||e.kind==='fuel'||e.kind==='sam';e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=burn?.18:.3;puff(e.p,e.kind==='bunker'||e.kind==='watch'?0x6f6d66:0x2e2e2e,e.kind==='fuel'?3.2:burn?2.2:1.8,e.kind==='fuel'?2.4:1.7,e.kind==='fuel'?7:5);
-        if(burn&&Math.random()<.45) puff(e.p,0xff7a2a,1.2,.35,4);if(e.kind==='dish'&&Math.random()<.4) spark(e.p,0x9fe8ff,3)}if(e.t>6){e.state='gone';M.scene.remove(g)}continue}
-    // movement
-    if(e.kind==='drone'){
+    if(e.state==='wreck'){const burn=e.kind==='truck'||e.kind==='fuel'||e.kind==='sam'||e.kind==='parked'||e.kind==='boss';if(e.boss==='mech'&&e.t<1.6){g.rotation.x=-Math.min(1.45,e.t*e.t*.7);g.position.y-=dt*4}e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=burn?.18:.3;puff(e.p,e.kind==='bunker'||e.kind==='watch'?0x6f6d66:0x2e2e2e,e.kind==='fuel'?3.2:burn?2.2:1.8,e.kind==='fuel'?2.4:1.7,e.kind==='fuel'?7:5);
+        if(burn&&Math.random()<.45) puff(e.p,0xff7a2a,1.2,.35,4);if(e.kind==='dish'&&Math.random()<.4) spark(e.p,0x9fe8ff,3)}if(e.t>6&&!e.boss){e.state='gone';M.scene.remove(g)}continue}
+    // movement (round 10: on a plane run every bad guy that moves runs for its base, see fleeStep; the base has its guards
+    // and its giant defender, see bossStep)
+    if(e.flee||e.def){if(fleeStep(e,dt,fx,fz)) continue}
+    else if(e.boss) bossStep(e,dt);
+    else if(e.kind==='drone'){
       if(e.rise>0){e.rise=Math.max(0,e.rise-dt);const u=1-e.rise/1.4;g.position.y=e.y0+(e.y1-e.y0)*u*u*(3-2*u)}
       else{const lead=Math.min(220,Math.hypot(g.position.x-P.x,g.position.z-P.z)*.5),tx=P.x+fx*lead-g.position.x,tz=P.z+fz*lead-g.position.z,tl=Math.hypot(tx,tz)||1,sp=tier.drift*M.cruise;
         g.position.x+=tx/tl*sp*dt;g.position.z+=tz/tl*sp*dt;const ty=e.low?e.y1+Math.sin(e.t*2+e.ph)*1.2:e.y1+(P.y-e.y1)*.45+Math.sin(e.t*2+e.ph)*2.5;
@@ -4505,9 +4545,12 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
     else if(e.kind==='recon'){e.s+=M.cruise*.42*dt;const p=coursePoint(M.course.pts,e.s),lat=e.lat+Math.sin(e.t*.7+e.ph)*6,x=p.x+p.nx*lat,z=p.z+p.nz*lat;
       g.position.set(x,Math.max(p.y+e.y1+Math.sin(e.t*.5+e.ph)*3,M.heightAt(x,z)+20),z);g.lookAt(x-p.dx,g.position.y,z-p.dz);g.rotateZ(Math.cos(e.t*.7+e.ph)*.3);spinParts(g,dt);e.vel.set(p.dx,0,p.dz);e.p.copy(g.position)}
     // forts stand still; the turrets swing their guns toward you
-    else if(e.kind==='bunker'||e.kind==='dish'||e.kind==='wall'||e.kind==='barricade'||e.kind==='turret'||e.kind==='fuel'||e.kind==='sam'||e.kind==='watch'||e.kind==='crate'){e.p.set(g.position.x,g.position.y+e.off,g.position.z)}
+    else if(e.kind==='bunker'||e.kind==='dish'||e.kind==='wall'||e.kind==='barricade'||e.kind==='turret'||e.kind==='fuel'||e.kind==='sam'||e.kind==='watch'||e.kind==='crate'||e.kind==='parked'){e.p.set(g.position.x,g.position.y+e.off,g.position.z)}
     // the attack helicopter hovers over its depot, bobbing a little, and turns to face you; its rotors spin
-    else if(e.kind==='heli'){const u=g.userData;if(u.rotor) u.rotor.rotation.y+=dt*24;if(u.tail) u.tail.rotation.x+=dt*40;g.position.y=e.y0+Math.sin(e.t*1.2+e.ph)*1.4;
+    else if(e.kind==='heli'){const u=g.userData;
+      // round 10: the depot's helicopter takes off and runs for its base once you get close
+      if(e.wake&&air&&Math.hypot(P.x-g.position.x,P.z-g.position.z)<Math.max(700,M.cruise*4)){e.wake=false;e.flee=true;e.u=FLEE_U.heli;e.h=g.position.y-coursePoint(M.course.pts,e.s).y;e.wa=6;e.wf=.6;feed('HELICOPTER','taking off for its base','bad')}
+      if(u.rotor) u.rotor.rotation.y+=dt*24;if(u.tail) u.tail.rotation.x+=dt*40;g.position.y=e.y0+Math.sin(e.t*1.2+e.ph)*1.4;
       let dy=Math.atan2(P.x-g.position.x,P.z-g.position.z)+Math.PI-g.rotation.y;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;g.rotation.y+=dy*Math.min(1,dt*1.5);g.rotation.z=Math.sin(e.t*.9+e.ph)*.06;e.p.copy(g.position)}
     else if(e.kind==='jet'){const to=new T.Vector3(P.x-g.position.x,P.y-g.position.y,P.z-g.position.z),d=to.length()||1,ahead0=-(to.x*fx+to.z*fz);
       if(e.mode==='in'){e.vel.lerp(to.clone().multiplyScalar(1/d),Math.min(1,dt*.4)).normalize();if(ahead0<-90){e.mode='turn';e.tt=0}}
@@ -4523,11 +4566,13 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
       if(h.userData.barrels) h.userData.barrels.rotation.x=-clamp(Math.atan2(P.y-g.position.y,Math.hypot(dx,dz)),-.1,1.2)}
     // shooting orbs (Pilot and Ace drones and bots), only while they are in front of you
     const rx=e.p.x-P.x,ry=e.p.y-P.y,rz=e.p.z-P.z,dist=Math.hypot(rx,ry,rz),ahead=rx*fx+rz*fz;
-    if(e.cd!=null&&e.kind!=='jet'){e.cd-=dt;if(e.cd<=0&&ahead>70&&dist<520){e.cd=rnd(2.8,4.2);foeShoot(e.p.clone(),tier.orb,e.kind==='bot'?26:32)}}
+    if(e.cd!=null&&e.kind!=='jet'&&!e.flee&&!e.def&&!e.boss){e.cd-=dt;if(e.cd<=0&&(ahead>70||(e.base&&M.fight))&&dist<520){e.cd=rnd(2.8,4.2)*(e.base?slowK():1);foeShoot(e.p.clone(),e.dmg||(air?Math.min(tier.orb,rearDmg()+1):tier.orb),e.base?60*shotK():e.kind==='bot'?26:32,e.base?{err:9,lead:true,home:REAR_HOME}:null)}}
     // a barrel roll's spin smashes drones, jets and balloons close by (it dodges them at the same time)
     if(spin&&air&&dist<ROLL_REACH&&(e.kind==='drone'||e.kind==='jet'||e.kind==='balloon')){foeKill(e,'spin');continue}
     // bumping into it
     if(dist<e.cr+(air?5:3)){
+      // round 10: you can't ram the base's defender: it hurts, and bounces you up and away
+      if(e.boss){if(M.t-(M.bossBonk||-9)>1){M.bossBonk=M.t;hurt(tier.crash,'YOU HIT THE '+e.name+'!');P.y+=10;if(P.vy!=null) P.vy=Math.max(P.vy,8)}continue}
       if(e.kind==='balloon'||e.kind==='crate') foeKill(e,'ram');
       else if(shield&&e.kind!=='truck'&&e.kind!=='block') foeKill(e,'deflect');
       else if(e.kind==='block'){hurt(4,'YOU HIT THE ROAD BLOCK');P.speed*=.35;foeKill(e,'ram')}
@@ -4535,34 +4580,212 @@ function foeStep(dt,fwd){const T=window.THREE,P=M.P,v=M.v,tier=M.tier,air=v.cat=
       else{hurt(e.kind==='bot'?Math.ceil(tier.crash*.6):tier.crash,e.kind==='mine'?'YOU HIT A MINE':e.kind==='bot'?'YOU HIT A ROBOT':'COLLISION! WATCH OUT');foeKill(e,'ram')}
       continue}
     // left behind: early bad guys can't catch you, so they fade away once you pass them
-    if((ahead<-(air?40:30)&&e.kind!=='jet'&&!(e.kind==='truck'&&e.chase))||dist>2600){e.state='fade';e.fade=.5;e.sc0=g.scale.x}
+    if(!e.flee&&!e.def&&!e.boss&&!e.base&&((ahead<-(air?40:30)&&e.kind!=='jet'&&!(e.kind==='truck'&&e.chase))||dist>2600)){e.state='fade';e.fade=.5;e.sc0=g.scale.x}
   }
   M.foes=M.foes.filter(e=>e.state!=='gone');
   // orbs: slow glowing shots you can dodge. A barrel roll bounces them back, and a bounced orb can knock out a bad guy
-  for(const o of M.orbs){o.life-=dt;o.m.position.addScaledVector(o.v,dt);o.m.scale.setScalar(1+Math.sin(o.life*18)*.15);
+  // round 10: the hit test sweeps the whole frame (a plane closing at 200 units a second used to slip between two frames)
+  const pp=M.orbPP||{x:P.x,y:P.y,z:P.z},jump=Math.hypot(P.x-pp.x,P.y-pp.y,P.z-pp.z)>60;M.orbPP={x:P.x,y:P.y,z:P.z};
+  const vP=P.q?new window.THREE.Vector3(0,0,-1).applyQuaternion(P.q).multiplyScalar(Math.max(0,P.speed)):null;
+  for(const o of M.orbs){o.life-=dt;
+    if(o.home&&!o.good&&vP&&(o.age=(o.age||0)+dt)<2){const to=new window.THREE.Vector3(P.x,P.y,P.z).sub(o.m.position);if(to.dot(o.v)>0&&to.dot(vP)<0){const tg=to.length()/(o.sp+Math.max(0,P.speed)+1);to.addScaledVector(vP,tg);o.v.lerp(to.normalize().multiplyScalar(o.sp),Math.min(1,dt*o.home))}}
+    o.m.position.addScaledVector(o.v,dt);o.m.scale.setScalar((o.sz||1)*(1+Math.sin(o.life*18)*.15));
     if(o.good){for(const e of M.foes) if(e.state==='live'&&e.p.distanceTo(o.m.position)<e.r+2){foeKill(e,'reflect');o.life=0;break}}
-    else{const d=Math.hypot(o.m.position.x-P.x,o.m.position.y-P.y,o.m.position.z-P.z);if(d<(air?((P.rollT||0)>0?ROLL_REACH*.5:6.5):5)){
+    else{const ex=o.m.position.x-P.x,ey=o.m.position.y-P.y,ez=o.m.position.z-P.z;let d=Math.hypot(ex,ey,ez);
+      if(!jump){const sx=ex-o.v.x*dt+P.x-pp.x,sy=ey-o.v.y*dt+P.y-pp.y,sz=ez-o.v.z*dt+P.z-pp.z,dx=ex-sx,dy=ey-sy,dz=ez-sz,L2=dx*dx+dy*dy+dz*dz;if(L2>1e-6){const u=clamp(-(sx*dx+sy*dy+sz*dz)/L2,0,1);d=Math.min(d,Math.hypot(sx+dx*u,sy+dy*u,sz+dz*u))}}
+      if(d<(air?((P.rollT||0)>0?ROLL_REACH*.5:6.5):5)+((o.sz||1)-1)*2.5){
       if((P.shieldT||0)>0){o.good=true;o.m.material=M.orbGood;if(o.m.children[0]) o.m.children[0].material=M.orbGlowGood;o.v.multiplyScalar(-1.7);o.life=3;sfx('deflect');popAt(o.m.position,'DEFLECTED!','')}
       else{o.life=0;puff(o.m.position,0xffa24a,2,.5,2);hurt(o.dmg,'HIT BY AN ORB!')}}}
     if(o.m.position.y<M.heightAt(o.m.position.x,o.m.position.z)) o.life=0;
     if(o.life<=0) M.scene.remove(o.m)}
   M.orbs=M.orbs.filter(o=>o.life>0);
 }
+// ---------- round 10 (J and Phoenix, December 24): bad guys that run for their base, and the base's giant defender ----------
+// On a plane run every bad guy that moves runs for its base, the same way you fly and a little slower, so you catch up with
+// it from behind (FLEE_U: its speed, as a share of your cruise speed). Each one has a gun on its tail that shoots back at you
+// while you're behind it, within REAR_R (REAR_CD: seconds between shots, a quarter longer on the first missions): glowing
+// shots at REAR_SPD that lead you and bend after you a little (REAR_HOME), up to REAR_ERR off. Turn hard and they miss. Fly past one
+// without knocking it out, or let it reach the base, and it got away: that costs reward money (ESC_K of what it's worth, paid
+// at the end, see finishMission) and it's waiting at the base when you get there, circling it (DEF_R) and shooting at you
+// (up to DEF_MAX of them at the base, and all of them together fire at most one shot every DEF_GAP seconds).
+// Placeholder rules until J and Phoenix decide (they picked "just reward money" on December 24)
+const FLEE_U={drone:.5,heli:.42,recon:.45,jet:.62,bomber:.38,truck:.36,buggy:.42,suv:.33,pickup:.36},
+  REAR_CD={drone:[3.4,4.6],heli:[2.4,3.2],recon:[2.6,3.4],jet:[2,2.8],bomber:[2.6,3.4],truck:[2.8,3.8]},
+  REAR_R=450,REAR_CONE=.5,REAR_ERR=10,REAR_SPD=70,REAR_HOME=.8,ESC_K=1,DEF_R=[260,420],DEF_MAX=6,DEF_GAP=.7;
+// the base: a plane run's last stop is a recon mission (J and Phoenix: you shouldn't have to blow up the base). The base has
+// its DEFENDER (a giant tank, a giant robot or the Sky Fortress, a huge bomber). Its armor takes BOSS_AMMO of a full load of
+// this plane's rounds, all hitting (or BOSS_GUN seconds of fire, if that's less), and 10% more a step of difficulty; a missile
+// knocks MSL_BOSS of it off. In Starfighter mode your rounds bend toward it from further off its line (BOSS_CONE). Knock it out, then fly within SCOUT_R
+// of the outpost to scout it (after SCOUT_T seconds your camera gets it from wherever you are). The open area around the base
+// reaches arenaR() from its middle, so you can fly past the defender, swing around and come back at it, holding ARENA_H over
+// the ground. The defender has BOSS_T seconds to hold the base; after that the mission ends without the outpost (never a loss)
+const BOSS_GUN=6,BOSS_AMMO=.22,BOSS_CONE=.86,MSL_BOSS=.08,SCOUT_R=260,SCOUT_T=25,ARENA_H=26,BOSS_T=90,BOSS_ORBIT=360,BOSS_ALT=50,
+  // For each defender: r is how close a round has to pass to hit it, cr how close you can fly before you bump into it, off
+// the height of its middle, side how far to its side the game steers you on a pass and up how high above its middle
+BOSS={tank:{name:'TITAN TANK',title:'Titan Tank',r:22,cr:7,off:8,side:0,up:14},mech:{name:'MEGA ROBOT',title:'Mega Robot',r:26,cr:10,off:23,side:20,up:0},
+  fort:{name:'SKY FORTRESS',title:'Sky Fortress',r:30,cr:20,off:0,side:40,up:-10}};
+// what a hit from a tail gun (or a guard's gun) costs your plane: 1 and a half on the first missions, 2 from the middle of
+// the first city, 2 and a half on the hardest missions (more bad guys make it harder, not bigger hits).
+// A slow plane (the Cessna) spends longer in front of every gun, so the bad guys fire less often at it (slowK) and their
+// shots fly slower (shotK), never faster than it can get out of the way
+const slowK=()=>clamp(150/M.cruise,1,2.2),shotK=()=>clamp(M.cruise/170,.4,1),bossT=()=>BOSS_T*Math.min(1.6,slowK()),arenaR=()=>clamp(M.cruise*6,900,1400),rearDmg=()=>M.tier.orb?(M.tier.orb>=7?2.5:2):1.5;
+// a gun on a plane's tail, pointing back (+z): a round pod and twin barrels. Its muzzle is userData.rgTip
+function tailGun(T,g,o){o=o||{};let L=o.L,zt=o.z,y=o.y;
+  if(L==null||zt==null||y==null){const s0=g.scale.clone();g.scale.set(1,1,1);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g);g.scale.copy(s0);g.updateMatrixWorld(true);
+    if(L==null) L=b.max.z-b.min.z;if(zt==null) zt=b.max.z-L*.05;if(y==null) y=(b.min.y+b.max.y)/2}
+  const h=new T.Group(),dk=toonMat(T,0x1b1f24),st=toonMat(T,0x59616b);h.position.set(0,y,zt);g.add(h);h.add(new T.Mesh(new T.SphereGeometry(L*.05,10,8),st));
+  [-1,1].forEach(sd=>{const c=new T.Mesh(new T.CylinderGeometry(L*.009,L*.011,L*.17,6),dk);c.rotation.x=Math.PI/2;c.position.set(sd*L*.02,0,L*.09);h.add(c)});
+  g.userData.rgTip=new T.Vector3(0,y,zt+L*.19);return h}
+// a supply drop (crateLoot with a kind) fills that up all the way when you fly through it, see lootGet
+// one bad guy running for its base (or, once it got there, guarding it). Returns true once it got away past you
+function fleeStep(e,dt,fx,fz){const T=window.THREE,P=M.P,g=e.g,c=M.course;
+  if(e.def) defStep(e,dt);
+  else{const u=e.u||FLEE_U[e.kind]||.45;
+    if(e.kind==='truck'){const s1=e.s+u*M.cruise*dt,q1=coursePoint(c.pts,s1);if(!M.waterAt(q1.x+q1.nx*e.lat,q1.z+q1.nz*e.lat)) e.s=s1;
+      const p=coursePoint(c.pts,e.s),x=p.x+p.nx*e.lat,z=p.z+p.nz*e.lat;g.position.set(x,M.heightAt(x,z),z);g.rotation.y=Math.atan2(-p.dx,-p.dz);spinParts(g,dt);e.p.set(x,g.position.y+(e.off||3),z);if(!e.vel) e.vel=new T.Vector3();e.vel.set(p.dx,0,p.dz);e.spd=u*M.cruise}
+    else{e.s+=u*M.cruise*dt;const p=coursePoint(c.pts,e.s),lat=e.lat+Math.sin(e.t*(e.wf||.8)+e.ph)*(e.wa||8),x=p.x+p.nx*lat,z=p.z+p.nz*lat,bank=Math.cos(e.t*(e.wf||.8)+e.ph),
+        y=Math.max(p.y+(e.h||8)+Math.sin(e.t*1.3+e.ph)*(e.kind==='drone'?1.5:2.5),M.heightAt(x,z)+(e.kind==='bomber'?30:e.kind==='heli'?10:8));
+      g.position.set(x,g.position.y+(y-g.position.y)*Math.min(1,dt*2.5),z);
+      if(e.kind==='drone') g.lookAt(P.x,P.y,P.z);
+      else if(e.kind==='heli'){g.rotation.y=Math.atan2(-p.dx,-p.dz);g.rotation.x=-.2;g.rotation.z=-bank*.14;const ud=g.userData;if(ud.rotor) ud.rotor.rotation.y+=dt*24;if(ud.tail) ud.tail.rotation.x+=dt*40}
+      else{g.lookAt(x-p.dx,g.position.y,z-p.dz);g.rotateZ(-bank*(e.kind==='bomber'?.12:.35));spinParts(g,dt)}
+      if(!e.vel) e.vel=new T.Vector3();e.vel.set(p.dx,0,p.dz);e.spd=u*M.cruise;e.p.copy(g.position)}
+    // its tail gun fires back at you while you're behind it (the bomber's gunner fires three at a time)
+    const q=coursePoint(c.pts,e.s),rx=P.x-e.p.x,ry=P.y-e.p.y,rz=P.z-e.p.z,d=Math.hypot(rx,ry,rz);
+    e.rgCd=(e.rgCd==null?rnd(.8,1.8):e.rgCd)-dt;
+    if(e.rgCd<=0&&d>30&&d<REAR_R&&-(rx*q.dx+rz*q.dz)/d>REAR_CONE&&!(M.intro>0)){const cd=REAR_CD[e.kind]||REAR_CD.truck;e.rgCd=rnd(cd[0],cd[1])*(M.tier.orb?1:1.25)*slowK();rearFire(e,e.kind==='bomber'?3:1)}
+    // you flew past it without knocking it out, or it got to its base: it got away (one that started at the base is just a guard)
+    const ahead=(e.p.x-P.x)*fx+(e.p.z-P.z)*fz,zone=M.base?M.base.s-arenaR()*.25:1e9;
+    if(e.s0==null) e.s0=e.s;
+    if(!M.fight&&ahead<-70){foeEscape(e,true);return true}
+    if(e.s>=zone) foeEscape(e,false,e.s0>=zone)}
+  if(e.burst>0){e.burstT-=dt;if(e.burstT<=0){e.burst--;e.burstT=.2;rearShot(e)}}
+  return false}
+// a guard at the base: flyers circle it, trucks park; all of them shoot at you from any side once you're there
+function defStep(e,dt){const T=window.THREE,P=M.P,g=e.g,B=M.base;
+  if(!e.park){e.ang+=e.w*dt;e.rc=e.rc==null?e.rad:e.rc+(e.rad-e.rc)*Math.min(1,dt*.4);
+    const x=B.x+Math.cos(e.ang)*e.rc,z=B.z+Math.sin(e.ang)*e.rc,sw=Math.sign(e.w)||1,tx=-Math.sin(e.ang)*sw,tz=Math.cos(e.ang)*sw,
+      y=Math.max(B.y+(e.h||50),M.heightAt(x,z)+(e.kind==='bomber'?36:e.kind==='heli'?14:12))+Math.sin(e.t*1.3+e.ph)*2;
+    g.position.set(x,g.position.y+(y-g.position.y)*Math.min(1,dt*1.5),z);
+    if(e.kind==='drone') g.lookAt(P.x,P.y,P.z);
+    else if(e.kind==='heli'){g.rotation.y=Math.atan2(-tx,-tz);g.rotation.x=-.15;g.rotation.z=.18*sw;const ud=g.userData;if(ud.rotor) ud.rotor.rotation.y+=dt*24;if(ud.tail) ud.tail.rotation.x+=dt*40}
+    else{g.lookAt(x-tx,g.position.y,z-tz);g.rotateZ(.4*sw);spinParts(g,dt)}
+    if(!e.vel) e.vel=new T.Vector3();e.vel.set(tx,0,tz);e.spd=Math.abs(e.w)*e.rc;e.p.copy(g.position)}
+  else e.p.set(g.position.x,g.position.y+(e.off||3),g.position.z);
+  const d=Math.hypot(P.x-e.p.x,P.y-e.p.y,P.z-e.p.z);e.defCd=(e.defCd==null?rnd(1,2.5):e.defCd)-dt;
+  if(M.fight&&e.defCd<=0&&d>30&&d<REAR_R&&!(M.intro>0)&&M.t>=(M.defGate||0)){M.defGate=M.t+DEF_GAP*slowK();e.defCd=rnd(3.5,5)*slowK();rearFire(e,e.kind==='bomber'?2:1)}}
+// one shot from a bad guy's tail gun (or a truck's gun, or a guard's): a glowing orb that can miss, and a flash at the muzzle
+function rearShot(e){if(!M||M.done||e.state!=='live') return;const T=window.THREE,g=e.g,u=g.userData;g.updateWorldMatrix(true,false);
+  const p=u.rgTip?g.localToWorld(u.rgTip.clone()):u.head?u.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,1.5,0)):e.p.clone();
+  foeShoot(p,rearDmg(),REAR_SPD*shotK(),{err:REAR_ERR,lead:true,home:REAR_HOME});fxSp(fxTex(T).flare,0xffc070,p,{s0:1.6,s1:4.5,dur:.1,add:true,fi:0,near:false})}
+function rearFire(e,n){rearShot(e);e.burst=(n||1)-1;e.burstT=.2}
+// it got away: the reward money it costs (paid at the end), and it goes to guard the base
+function foeEscape(e,passed,free){const nm=FOE_NAME[e.model]||FOE_NAME[e.kind]||'TARGET';
+  if(!free){const fee=Math.round(foeVal(e)*ESC_K/10)*10;M.escN++;M.escCash+=fee;feed(nm+' GOT AWAY','-'+money(fee)+', it went to guard its base','bad')}
+  if(passed){e.state='fade';e.fade=.5;e.sc0=e.g.scale.x;M.escQ.push({kind:e.kind,model:e.model,tough:e.tough,hp:Math.max(1,e.hp)});if(M.fight) defQueue()}
+  else defMake(e)}
+const defN=()=>M.foes.filter(e=>e.def&&e.state==='live').length;
+function defMake(e){const B=M.base;if(defN()>=DEF_MAX){e.state='fade';e.fade=.5;e.sc0=e.g.scale.x;return}e.flee=false;e.def=true;e.defCd=rnd(1,2.5);if(e.kind==='truck'){e.park=true;return}
+  e.ang=Math.atan2(e.p.z-B.z,e.p.x-B.x);e.rc=Math.hypot(e.p.x-B.x,e.p.z-B.z);e.rad=rnd(DEF_R[0],DEF_R[1]);e.h=rnd(35,60);
+  e.w=(Math.random()<.5?-1:1)*Math.max(.1,(e.u||.45)*M.cruise*.6/e.rad)}
+// the ones that got away behind you show up at the base once you're there
+function defQueue(){const K=M.kit,B=M.base;if(!B) return;
+  while(M.escQ.length){if(defN()>=DEF_MAX){M.escQ.length=0;break}const q=M.escQ.shift(),truck=q.kind==='truck',g=q.kind==='drone'?K.drone(q.tough):truck?K[q.model||'truck']():K[q.kind]();if(truck) g.scale.multiplyScalar(1.6);
+    const a=rnd(0,6.283),r=truck?rnd(50,120):rnd(DEF_R[0],DEF_R[1]),x=(truck?B.ox:B.x)+Math.cos(a)*r,z=(truck?B.oz:B.z)+Math.sin(a)*r;
+    if(truck&&M.waterAt(x,z)) continue;g.position.set(x,M.heightAt(x,z)+(truck?0:60),z);M.scene.add(g);
+    const e=Object.assign({kind:q.kind,g,p:g.position.clone(),r:q.kind==='bomber'?16:truck?9:q.kind==='drone'?9:10,cr:q.kind==='bomber'?12:truck?4.5:6,off:truck?3.5:0,hp:q.hp,state:'live',t:0,ph:Math.random()*6,
+      model:q.model,tough:q.tough,sc:q.kind==='drone'?1.25:undefined,def:true,park:truck,ang:a,rad:r,h:rnd(40,70),defCd:rnd(1.5,3),
+      w:(Math.random()<.5?-1:1)*Math.max(.1,(FLEE_U[q.model]||FLEE_U[q.kind]||.45)*M.cruise*.6/r)});
+    M.foes.push(e);feed('GUARD',(FOE_NAME[q.model]||FOE_NAME[q.kind]||'TARGET')+' waiting at the base','bad')}}
+// the DEFENDER: the Titan Tank drives up and down in front of the outpost with its turret on you (big cannon shells and two
+// small guns); the Mega Robot walks side to side and turns to face you, slowly (swing around its side), firing its arm
+// cannons, with a big shot from its head up close; the Sky Fortress circles the outpost with gun turrets all over it.
+// It smokes, then burns, as it gets hurt, and fights harder under half its armor
+function bossStep(e,dt){const T=window.THREE,P=M.P,g=e.g,B=M.base,u=g.userData,f=e.hp/e.max,mad=(f<.5?.8:1)*slowK();
+  if(e.boss==='fort'){e.ang+=e.w*dt;const x=B.ox+Math.cos(e.ang)*e.rad,z=B.oz+Math.sin(e.ang)*e.rad,sw=Math.sign(e.w)||1,tx=-Math.sin(e.ang)*sw,tz=Math.cos(e.ang)*sw,y=Math.max(B.y+e.h,M.heightAt(x,z)+45);
+    g.position.set(x,g.position.y+(y-g.position.y)*Math.min(1,dt),z);g.lookAt(x-tx,g.position.y,z-tz);g.rotateZ(.2*sw);if(!e.vel) e.vel=new T.Vector3();e.vel.set(tx,0,tz);e.spd=Math.abs(e.w)*e.rad;e.p.copy(g.position)}
+  else if(e.boss==='tank'){const k=e.t*.16+e.ph,q=coursePoint(M.course.pts,e.s0+Math.sin(k)*160),lat=e.lat0+Math.sin(e.t*.09)*30,x=q.x+q.nx*lat,z=q.z+q.nz*lat,dir=Math.cos(k)>=0?1:-1;
+    g.position.set(x,M.heightAt(x,z),z);let w=Math.atan2(-q.dx*dir,-q.dz*dir)-g.rotation.y;while(w>Math.PI)w-=2*Math.PI;while(w<-Math.PI)w+=2*Math.PI;g.rotation.y+=clamp(w,-1.2*dt,1.2*dt);
+    e.p.set(x,g.position.y+e.off,z);const dx=P.x-x,dz=P.z-z;if(u.turret) u.turret.rotation.y=Math.atan2(-dx,-dz)-g.rotation.y;if(u.barrels) u.barrels.rotation.x=clamp(Math.atan2(P.y-e.p.y-6,Math.hypot(dx,dz)),-.05,.5)}
+  else{const q=coursePoint(M.course.pts,e.s0),lat=e.lat0+Math.sin(e.t*.22)*45,x=q.x+q.nx*lat,z=q.z+q.nz*lat;g.position.set(x,M.heightAt(x,z)+Math.abs(Math.sin(e.t*2.2))*1.6,z);
+    let w=Math.atan2(-(P.x-x),-(P.z-z))-g.rotation.y;while(w>Math.PI)w-=2*Math.PI;while(w<-Math.PI)w+=2*Math.PI;g.rotation.y+=clamp(w,-.75*dt,.75*dt);g.rotation.z=Math.sin(e.t*2.2)*.03;
+    e.p.set(x,g.position.y+e.off,z);e.face=Math.abs(w)}
+  if(f<.66){e.smk=(e.smk||0)-dt;if(e.smk<=0){e.smk=f<.33?.07:.15;const q=e.p.clone().add(new T.Vector3(rnd(-8,8),rnd(0,6),rnd(-8,8)));puff(q,f<.33?0x222222:0x555555,rnd(2.5,4),1.6,6);if(f<.33) puff(q,0xff7a2a,1.8,.4,4)}}
+  // it fights back once you're at the base
+  if(!M.fight||M.intro>0||M.done) return;
+  const dP=Math.hypot(P.x-e.p.x,P.y-e.p.y,P.z-e.p.z),big=M.tier.orb?(M.tier.orb>=7?5:4):3,small=rearDmg();
+  e.cd1=(e.cd1==null?2:e.cd1)-dt;e.cd2=(e.cd2==null?1:e.cd2)-dt;
+  if(e.boss==='tank'){if(e.cd1<=0&&dP<760){e.cd1=rnd(2.6,3.4)*mad;bossFire(e,u.tip,big,55,{sz:2,err:6});M.shake=Math.max(M.shake||0,.3)}
+    if(e.cd2<=0&&dP<520){e.cd2=rnd(1.2,1.8)*mad;bossFire(e,(u.aa||[])[Math.random()<.5?0:1],small,70,{err:8})}}
+  else if(e.boss==='mech'){if(e.cd1<=0&&dP<700&&e.face<.6){e.cd1=rnd(1.1,1.5)*mad;e.arm=(e.arm||0)^1;bossFire(e,(u.arms||[])[e.arm],small+.5,65,{sz:1.4,err:7})}
+    if(e.cd2<=0&&dP<420){e.cd2=rnd(3.5,4.5)*mad;bossFire(e,u.top,big,50,{sz:2.2,err:5})}}
+  else if(e.cd1<=0&&dP<700){e.cd1=rnd(1.6,2.4)*mad;const me=new T.Vector3(P.x,P.y,P.z);let best=null,bd=-2;
+    for(const t of (u.turrets||[])){const w=t.getWorldPosition(new T.Vector3()),c=me.clone().sub(w).normalize().dot(w.clone().sub(g.position).normalize());if(c>bd){bd=c;best=t}}bossFire(e,best,small+.5,65,{err:7})}}
+function bossFire(e,o,dmg,spd,opt){const T=window.THREE,p=o?o.getWorldPosition(new T.Vector3()):e.p.clone();foeShoot(p,dmg,spd*shotK(),Object.assign({lead:true,home:REAR_HOME},opt));fxSp(fxTex(T).flare,0xffc070,p,{s0:2.5,s1:7,dur:.12,add:true,fi:0,near:false})}
+// the base stop, each frame: the fight starts as you reach the open area around the base (the guards that got away show up,
+// and a supply drop if you're low). Knock out the defender, then scout the outpost. Fly past and the game lets you keep going
+// straight for a moment, then swings you around for another pass (in Starfighter mode; the autopilot does it too). Returns
+// 'done' once the outpost is scouted, 'held' if the defender held the base
+function baseStep(dt,st,dist){const P=M.P,B=M.base,T=window.THREE;if(!B) return null;
+  const be=M.bossE,boss=be&&be.state==='live'?be:null,casual=(S.assist||'casual')==='casual',dC=Math.hypot(P.x-B.x,P.z-B.z),R=arenaR();
+  if(be&&!boss&&!M.bossDown){M.bossDown=true;M.scoutT=0;feed('DEFENDER DOWN!','now fly over the outpost to scout it','good');warn('SCOUT THE OUTPOST!',1.6)}
+  if(!M.fight){if(dC<R*.9||M.prog>B.s-R*.6){M.fight=true;M.fightT=0;if(boss){warn('BASE DEFENDER: '+boss.name+'!',2);feed(boss.name,'guards the base: knock it out','bad')}sfx('hurt');defQueue();
+      const f=new T.Vector3(0,0,-1).applyQuaternion(P.q),at=new T.Vector3(P.x,P.y,P.z).addScaledVector(f,150);
+      if(M.ammoMax&&M.ammo<M.ammoMax*.9) crateLoot({p:at.clone()},'ammo');if(M.mslMax&&M.msl<M.mslMax) crateLoot({p:at.clone().add(new T.Vector3(0,8,0))},'msl')}
+    else return null}
+  M.fightT+=dt;let O;
+  // out of rounds and missiles with the defender still up: another supply drop, so the fight can always be won
+  if(boss&&M.ammoMax&&M.ammo<M.ammoMax*.05&&!M.msl&&M.t-(M.dropT||-99)>10){M.dropT=M.t;crateLoot({p:new T.Vector3(P.x,P.y,P.z).addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(P.q),150)},'ammo')}
+  if(boss){const side=new T.Vector3(-(boss.p.z-P.z),0,boss.p.x-P.x).normalize().multiplyScalar(BOSS[boss.boss].side);O={x:boss.p.x+side.x+(boss.vel&&boss.boss==='fort'?boss.vel.x*80:0),z:boss.p.z+side.z+(boss.vel&&boss.boss==='fort'?boss.vel.z*80:0)};
+    st.x=boss.p.x;st.z=boss.p.z;st.y=boss.p.y;if(M.fightT>bossT()){feed('THE DEFENDER HELD THE BASE','fly this mission again to beat it','bad');return 'held'}}
+  else{st.x=B.ox;st.z=B.oz;st.y=st.outpost.pos.y;O={x:B.ox,z:B.oz};M.scoutT=(M.scoutT||0)+dt;
+    if(M.bossDown&&(Math.hypot(P.x-B.ox,P.z-B.oz)<SCOUT_R||M.scoutT>SCOUT_T)){
+      if(!M.scouted){M.scouted=true;M.outpostDown=true;M.photos=(M.photos||0)+1;const fl=$('#m-flash');if(fl){fl.style.transition='none';fl.style.opacity=.85;requestAnimationFrame(()=>{fl.style.transition='opacity .35s';fl.style.opacity=0})}
+        sfx('photo');flyBonus('scout',VAL.scout,'OUTPOST SCOUTED!','photos for your ground team');M.winT=0}
+      if((M.winT=(M.winT||0)+dt)>1.4) return 'done'}}
+  if(dC>R*2.4){feed('YOU LEFT THE BASE','','bad');return 'held'}
+  let want=Math.atan2(-(O.x-P.x),-(O.z-P.z))-P.yaw;while(want>Math.PI)want-=2*Math.PI;while(want<-Math.PI)want+=2*Math.PI;
+  const dO=Math.hypot(O.x-P.x,O.z-P.z);if(dO<180&&Math.abs(want)>1.2&&!M.ext){M.ext=true;M.passN=(M.passN||0)+1}
+  if(M.ext&&dO>Math.max(240,P.speed*2.2)) M.ext=false;
+  M.around=O;
+  if(dC>R){warn('BACK TO THE BASE!',.5);if(casual) M.offCourse=clamp(want,-1,1)*.85}
+  else if(M.passN&&!M.ext&&Math.abs(want)>.35){if(M.t-(M.passT||-9)>8){M.passT=M.t;feed('COME AROUND!',boss?'the defender is behind you':'the outpost is behind you','bad')}warn('COME AROUND!',.4);if(casual) M.offCourse=clamp(want,-1,1)*.85}
+  return null}
+// the defender's armor across the top of the screen during the fight (and the seconds left, near the end)
+function drawBossBar(g,W,H){const b=M.fight&&M.bossE&&M.bossE.state==='live'?M.bossE:null;if(!b) return;
+  const w=Math.min(340,W*.46),x=(W-w)/2,y=Math.round(H*.2),f=clamp(b.hp/b.max,0,1),left=Math.max(0,bossT()-(M.fightT||0));
+  g.save();g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x-3,y-3,w+6,14);g.fillStyle=f>.5?'#ff9a3a':'#ff4d5e';g.fillRect(x,y,w*f,8);
+  g.font='800 11px Orbitron,system-ui,sans-serif';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=3;g.fillText(b.name+(left<30?' · '+Math.ceil(left)+'s':''),W/2,y-7);g.restore()}
 // the models for the bad guys, built once per mission (each drone is two draw calls)
 function foeKit(T,renderer){
   const tm=toonMat(T,0xffffff,{vertexColors:true}),rotM=new T.MeshBasicMaterial({color:0xb9c2ca,transparent:true,opacity:.28,depthWrite:false});
   const droneGeo=tough=>mergeColored(T,[{g:new T.BoxGeometry(4.2,1.2,4.2),c:tough?0x5a1f22:0x2b3036},{g:new T.BoxGeometry(2.6,.7,3).translate(0,.9,0),c:tough?0xff4d5e:0xd9773f},
     {g:new T.BoxGeometry(9.4,.36,.56).rotateY(Math.PI/4),c:0x1b1f24},{g:new T.BoxGeometry(9.4,.36,.56).rotateY(-Math.PI/4),c:0x1b1f24},
     ...[[1,1],[1,-1],[-1,1],[-1,-1]].flatMap(([sx,sz])=>[{g:new T.CylinderGeometry(.5,.5,.9,10).translate(sx*3.3,.4,sz*3.3),c:0x1b1f24},{g:new T.BoxGeometry(.26,1.5,.26).translate(sx*1.6,-1.2,sz*1.6),c:0x1b1f24}]),
-    {g:new T.SphereGeometry(.85,12,10).translate(0,-.8,1.7),c:0x111316},{g:new T.SphereGeometry(.42,8,6).translate(0,-.8,2.45),c:0xff4d5e}]);
+    {g:new T.SphereGeometry(.85,12,10).translate(0,-.8,1.7),c:0x111316},{g:new T.SphereGeometry(.42,8,6).translate(0,-.8,2.45),c:0xff4d5e},
+    // round 10: a little twin gun under its camera, aimed back at you
+    ...[-.55,.55].map(x=>({g:new T.CylinderGeometry(.14,.17,2.4,6).rotateX(Math.PI/2).translate(x,-1.45,2.3),c:0x1b1f24}))]);
   const dg=[droneGeo(false),droneGeo(true)],rg=mergeColored(T,[[1,1],[1,-1],[-1,1],[-1,-1]].map(([sx,sz])=>({g:new T.CylinderGeometry(2.1,2.1,.08,20).translate(sx*3.3,.9,sz*3.3),c:0xffffff})));
   const botBody=mergeColored(T,[{g:new T.BoxGeometry(2.2,2.4,1.5).translate(0,3.6,0),c:0x5a6470},{g:new T.BoxGeometry(2.4,.5,1.7).translate(0,4.7,0),c:0xd9773f},
     {g:new T.BoxGeometry(1.5,1.1,1.3).translate(0,5.6,0),c:0x6e7884},{g:new T.BoxGeometry(1.1,.28,.2).translate(0,5.65,.66),c:0xff4d5e},{g:new T.CylinderGeometry(.06,.06,.9,5).translate(.45,6.5,0),c:0x1b1f24},
     {g:new T.BoxGeometry(.5,2,.5).translate(-1.45,3.4,0),c:0x3a4149},{g:new T.BoxGeometry(.5,2,.5).translate(1.45,3.4,0),c:0x3a4149},{g:new T.BoxGeometry(2,.6,1.2).translate(0,2.2,0),c:0x2b3036}]);
   const legG=new T.BoxGeometry(.6,2.2,.7).translate(0,-1.1,0),legM=toonMat(T,0x2b3036);
+  // round 10: the gang BOMBER (nose toward -z): a long gray body, four engines, a twin tail and a gunner's glass turret on the tail.
+  // The SKY FORTRESS is the same plane, almost three times as big, with gun turrets all over it
+  const bmBody=mergeColored(T,[{g:new T.CylinderGeometry(1.7,1.3,22,12).rotateX(Math.PI/2),c:0x59606a},{g:new T.SphereGeometry(1.7,12,10).scale(1,1,1.6).translate(0,0,-11),c:0x59606a},
+      {g:new T.SphereGeometry(1.35,12,10).scale(1,.9,1.2).translate(0,.25,-12.4),c:0x1d2a33},{g:new T.BoxGeometry(34,.5,4.6).translate(0,.2,-1.5),c:0x4a5058},{g:new T.BoxGeometry(34.2,.54,.6).translate(0,.22,-3.9),c:0xc0392b},
+      {g:new T.BoxGeometry(12,.35,2.8).translate(0,.9,10),c:0x4a5058},...[-5.6,5.6].map(x=>({g:new T.BoxGeometry(.4,4.4,3).translate(x,2.6,10.4),c:0x4a5058})),{g:new T.BoxGeometry(3,1.4,6).translate(0,-1.6,-2),c:0x3a4048},
+      ...[-11,-5.5,5.5,11].flatMap(x=>[{g:new T.CylinderGeometry(.9,1,4.2,10).rotateX(Math.PI/2).translate(x,-.3,-3.4),c:0x2b3036},{g:new T.CylinderGeometry(.35,.35,.5,8).rotateX(Math.PI/2).translate(x,-.3,-5.6),c:0x8a939e}])]),
+    bmProp=mergeColored(T,[-11,-5.5,5.5,11].map(x=>({g:new T.CylinderGeometry(2.4,2.4,.06,18).rotateX(Math.PI/2).translate(x,-.3,-5.9),c:0xffffff})));
+  // the TITAN TANK: a hull on two wide tracks, and a turret (nose toward -z) with twin cannons and two small guns
+  const btHull=mergeColored(T,[{g:new T.BoxGeometry(22,6.5,36).translate(0,6.6,0),c:0x4f5440},{g:new T.BoxGeometry(21,4.6,8).rotateX(.55).translate(0,7.8,-18.4),c:0x4f5440},
+      {g:new T.BoxGeometry(22.6,1,36.6).translate(0,10.1,0),c:0x5f6650},{g:new T.BoxGeometry(22.8,1.6,2.2).translate(0,8,18),c:0xc0392b},
+      ...[-1,1].flatMap(sd=>[{g:new T.BoxGeometry(7.4,7.4,41).translate(sd*13.6,3.7,0),c:0x1b1f24},...[0,1,2,3,4,5].map(i=>({g:new T.CylinderGeometry(2.7,2.7,7.8,12).rotateZ(Math.PI/2).translate(sd*13.6,3.2,-15+i*6),c:0x3a3f45}))])]),
+    btTur=mergeColored(T,[{g:new T.CylinderGeometry(9,10,5.2,14).translate(0,2.6,0),c:0x5f6650},{g:new T.BoxGeometry(14,4.6,15).translate(0,3.4,-2),c:0x4f5440},{g:new T.CylinderGeometry(2,2,2.4,10).translate(3.2,6.4,3),c:0x3a3f45},
+      {g:new T.BoxGeometry(14.2,1.2,1.2).translate(0,5.1,-9.5),c:0xc0392b}]);
   const mineG=mergeColored(T,[{g:new T.SphereGeometry(1.7,14,10),c:0x2b3036},{g:new T.CylinderGeometry(.9,1.3,.5,12).translate(0,-1.4,0),c:0xd9773f},{g:new T.SphereGeometry(.35,8,6).translate(0,1.75,0),c:0xff4d5e},
     ...[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2;return {g:new T.ConeGeometry(.28,.9,6).rotateZ(-Math.PI/2).translate(1.9,0,0).rotateY(a),c:0x8a939e}})]);
-  const truckDef=Object.assign({},VEH.find(x=>x.id==='cyber'),{col:0x5d4b3b}),jetDef=Object.assign({},VEH.find(x=>x.id==='mig'),{col:0x6a2a2a});
+  const truckDef=Object.assign({},VEH.find(x=>x.id==='cyber'),{col:0x5d4b3b}),jetDef=Object.assign({},VEH.find(x=>x.id==='mig'),{col:0x6a2a2a}),mechDef=Object.assign({},VEH.find(x=>x.id==='mech'),{col:0x7a2e2e});
   // round 6: more kinds of bad guys. A slow gang recon plane, pickups with a gun in the back, buggies and SUVs, and gang forts:
   // a concrete bunker, mini turrets that swing toward you, a satellite dish, concrete barriers, sandbags and steel hedgehogs
   const recDef=Object.assign({},VEH.find(x=>x.id==='cessna'),{col:0x7a6a48}),pickDef=Object.assign({},VEH.find(x=>x.id==='cyber'),{col:0x58603f}),
@@ -4573,12 +4796,29 @@ function foeKit(T,renderer){
   // a gun on a little turntable that swings toward you: twin barrels along +z
   const gunHead=(par,x,y,z,sc)=>{const h=new T.Group();h.position.set(x,y,z);h.scale.setScalar(sc||1);par.add(h);mesh(new T.BoxGeometry(2.2,1.2,2.2),steel,0,.6,0,h);
     const b=new T.Group();b.position.set(0,.8,0);h.add(b);[-.45,.45].forEach(bx=>{const c=mesh(new T.CylinderGeometry(.14,.16,3.2,6),dark,bx,0,1.6,b);c.rotation.x=Math.PI/2});h.userData.barrels=b;return h};
+  // round 10: the bomber (big: the Sky Fortress, with turrets all over; its guns fire from the marks in userData.turrets)
+  const bomber=big=>{const g=new T.Group();g.add(new T.Mesh(bmBody,tm));g.add(new T.Mesh(bmProp,rotM));
+    const tt=new T.Group();tt.position.set(0,.4,11.8);g.add(tt);mesh(new T.SphereGeometry(1.25,10,8),glassM,0,0,0,tt);[-.45,.45].forEach(x=>{mesh(new T.CylinderGeometry(.13,.16,2.6,6),dark,x,0,1.6,tt).rotation.x=Math.PI/2});
+    g.userData.rgTip=new T.Vector3(0,.4,14.6);
+    if(big){[[0,2.1,-4],[0,-2,2]].forEach(([x,y,z])=>{const t=new T.Group();t.position.set(x,y,z);g.add(t);mesh(new T.SphereGeometry(1.1,10,8),glassM,0,0,0,t);[-.4,.4].forEach(bx=>{mesh(new T.CylinderGeometry(.12,.14,2.4,6),dark,bx,y>0?.5:-.5,-1.2,t).rotation.x=Math.PI/2})});
+      g.userData.turrets=[[0,2.6,-5.4],[0,-2.5,.6],[0,.4,14.6],[0,-.4,-14.2],[10,.9,-2],[-10,.9,-2]].map(([x,y,z])=>{const o=new T.Object3D();o.position.set(x,y,z);g.add(o);return o})}
+    return g};
   const veh=def=>{const g=buildVehicle(T,def,false,{env:vehEnv(T,renderer)});g.scale.setScalar(VEH_S);g.rotation.order='YXZ';return g};
   return {
-    recon:()=>{const g=buildVehicle(T,recDef,false,{env:vehEnv(T,renderer),msl:0});g.scale.setScalar(VEH_S*1.2);return g},
+    recon:()=>{const g=buildVehicle(T,recDef,false,{env:vehEnv(T,renderer),msl:0});g.scale.setScalar(VEH_S*1.2);tailGun(T,g);return g},
+    bomber:()=>bomber(false),
+    // the base's defenders (see bossStep): the turret and the robot's arms fire from the marks they carry
+    boss_tank:()=>{const g=new T.Group();g.rotation.order='YXZ';g.add(new T.Mesh(btHull,tm));const h=new T.Group();h.position.set(0,11,3);g.add(h);h.add(new T.Mesh(btTur,tm));
+      const b=new T.Group();b.position.set(0,3.2,-7);h.add(b);[-2.2,2.2].forEach(x=>{mesh(new T.CylinderGeometry(.9,1.1,24,10),steel,x,0,-12,b).rotation.x=Math.PI/2;mesh(new T.CylinderGeometry(1.4,1.4,2.2,10),dark,x,0,-24,b).rotation.x=Math.PI/2});
+      const tip=new T.Object3D();tip.position.set(0,0,-26);b.add(tip);g.userData.turret=h;g.userData.barrels=b;g.userData.tip=tip;
+      g.userData.aa=[-1,1].map(sd=>{const a=gunHead(h,sd*6.5,4.4,5,1.1);const t=new T.Object3D();t.position.set(0,.8,3.4);a.add(t);return t});return g},
+    boss_mech:()=>{const g=buildVehicle(T,mechDef,false,{env:vehEnv(T,renderer)});g.scale.setScalar(VEH_S*7);g.rotation.order='YXZ';
+      g.userData.arms=[-1,1].map(sd=>{const o=new T.Object3D();o.position.set(sd*3.3,7,-2.7);g.add(o);return o});const top=new T.Object3D();top.position.set(0,8.6,-1.9);g.add(top);g.userData.top=top;return g},
+    boss_fort:()=>{const g=bomber(true);g.scale.setScalar(2.8);const fm=tm.clone();fm.color.setHex(0x8c929c);g.traverse(o=>{if(o.isMesh&&o.material===tm) o.material=fm});return g},
     pickup:()=>{const g=veh(pickDef);g.userData.head=gunHead(g,0,1.9,2.7,.9);return g},
-    buggy:()=>veh(bugDef),
-    suv:()=>veh(suvDef),
+    // round 10: every gang truck is armed (J and Phoenix): a gun on the back that swings toward you
+    buggy:()=>{const g=veh(bugDef);g.userData.head=gunHead(g,0,2.1,1.4,.7);return g},
+    suv:()=>{const g=veh(suvDef);g.userData.head=gunHead(g,0,3.55,1.2,.75);return g},
     dish:()=>{const g=new T.Group();mesh(new T.BoxGeometry(7,1,7),concD,0,.5,0,g);mesh(new T.CylinderGeometry(.6,.9,6.5,8),steel,0,4,0,g);
       const d=new T.Group();d.position.set(0,7.6,0);g.add(d);const bowl=mesh(new T.SphereGeometry(5,20,10,0,Math.PI*2,0,Math.PI/3.2),dishM,0,5,0,d);bowl.rotation.x=Math.PI;
       mesh(new T.CylinderGeometry(.1,.1,2.6,5),dark,0,1.3,0,d);mesh(new T.BoxGeometry(.6,.6,.6),steel,0,2.7,0,d);d.rotation.x=-.7;g.userData.dish=d;return g},
@@ -4591,11 +4831,11 @@ function foeKit(T,renderer){
     wall:()=>{const g=new T.Group();for(let i=-2;i<=2;i++){mesh(new T.BoxGeometry(1.2,1.9,3.6),conc,0,.95,i*3.9,g);mesh(new T.BoxGeometry(.7,.35,3.6),concD,0,2.05,i*3.9,g)}return g},
     barricade:()=>{const g=new T.Group();for(let i=-2;i<=2;i++){mesh(new T.BoxGeometry(1.6,1.1,2.6),sandM,0,.55,i*2.7,g);if(i%2===0) mesh(new T.BoxGeometry(1.5,1,2.4),sandM,0,1.55,i*2.7,g)}
       [[-4.5,-4],[-4.5,4]].forEach(([x,z])=>{const hh=new T.Group();hh.position.set(x,1.4,z);g.add(hh);[[0,0],[Math.PI/2,0],[0,Math.PI/2]].forEach(([rx,ry])=>{const b=mesh(new T.BoxGeometry(.35,.35,3.6),steel,0,0,0,hh);b.rotation.set(rx,ry,0)});hh.rotation.set(.5,.3,.2)});return g},
-    drone:tough=>{const g=new T.Group();g.add(new T.Mesh(dg[tough?1:0],tm));g.add(new T.Mesh(rg,rotM));g.scale.setScalar(1.25);return g},
+    drone:tough=>{const g=new T.Group();g.add(new T.Mesh(dg[tough?1:0],tm));g.add(new T.Mesh(rg,rotM));g.scale.setScalar(1.25);g.userData.rgTip=new T.Vector3(0,-1.45,3.6);return g},
     bot:()=>{const g=new T.Group();g.add(new T.Mesh(botBody,tm));const legs=[-.55,.55].map(x=>{const l=new T.Mesh(legG,legM);l.position.set(x,2.2,0);g.add(l);return l});g.userData.legs=legs;return g},
     mine:()=>new T.Mesh(mineG,tm),
-    truck:()=>{const g=buildVehicle(T,truckDef,true,{env:vehEnv(T,renderer)});g.scale.setScalar(VEH_S);g.rotation.order='YXZ';return g},
-    jet:()=>{const g=buildVehicle(T,jetDef,true,{env:vehEnv(T,renderer),msl:4});g.scale.setScalar(VEH_S);return g},
+    truck:()=>{const g=buildVehicle(T,truckDef,true,{env:vehEnv(T,renderer)});g.scale.setScalar(VEH_S);g.rotation.order='YXZ';g.userData.head=gunHead(g,0,2.7,2,.8);return g},
+    jet:()=>{const g=buildVehicle(T,jetDef,true,{env:vehEnv(T,renderer),msl:4});g.scale.setScalar(VEH_S);tailGun(T,g);return g},
     // round 7: the fuel depot and the crates. A fuel tank (off-white with a red band, a domed roof, a ladder and a pipe)
     fuel:()=>{const g=new T.Group();mesh(new T.CylinderGeometry(5.4,5.6,.6,16),concD,0,.3,0,g);mesh(new T.CylinderGeometry(4,4,7,18),tankM,0,4.1,0,g);mesh(new T.CylinderGeometry(4.04,4.04,.7,18),redM,0,5.9,0,g);
       mesh(new T.SphereGeometry(4,18,6,0,Math.PI*2,0,Math.PI/2),tankM,0,7.6,0,g).scale.y=.35;mesh(new T.BoxGeometry(.5,7.6,.25),steel,4.15,4.2,0,g);
@@ -4610,7 +4850,7 @@ function foeKit(T,renderer){
       mesh(new T.BoxGeometry(.8,.9,8),oliveM,0,.6,7,g);mesh(new T.BoxGeometry(.2,2.4,1.4),oliveM,0,1.6,10.6,g);const tr=mesh(new T.BoxGeometry(.1,3,.3),dark,.35,1.6,10.8,g);
       mesh(new T.CylinderGeometry(.25,.25,1,6),dark,0,2,0,g);const rot=new T.Group();rot.position.set(0,2.6,0);g.add(rot);[0,Math.PI/2].forEach(a=>{mesh(new T.BoxGeometry(17,.12,.7),dark,0,0,0,rot).rotation.y=a});
       [-1.4,1.4].forEach(x=>{mesh(new T.BoxGeometry(.2,.2,7),dark,x,-2.3,0,g);mesh(new T.BoxGeometry(.15,1,.15),dark,x,-1.8,-1.5,g);mesh(new T.BoxGeometry(.15,1,.15),dark,x,-1.8,1.5,g)});
-      [-1.9,1.9].forEach(x=>mesh(new T.CylinderGeometry(.45,.45,2.6,8),steel,x,-.6,-.5,g).rotation.x=Math.PI/2);g.userData.rotor=rot;g.userData.tail=tr;g.scale.setScalar(1.1);return g},
+      [-1.9,1.9].forEach(x=>mesh(new T.CylinderGeometry(.45,.45,2.6,8),steel,x,-.6,-.5,g).rotation.x=Math.PI/2);g.userData.rotor=rot;g.userData.tail=tr;g.scale.setScalar(1.1);g.rotation.order='YXZ';tailGun(T,g,{y:-.9,z:4.4,L:12});return g},
     // a missile launcher truck: an olive six-wheeler with four missiles on a turntable that swings toward you
     sam:()=>{const g=new T.Group();mesh(new T.BoxGeometry(5,1.6,8),oliveM,0,1.5,0,g);mesh(new T.BoxGeometry(4.6,1.8,2.4),oliveM,0,2.6,-3,g);
       [-1,1].forEach(x=>[-2.7,0,2.7].forEach(z=>{mesh(new T.CylinderGeometry(.8,.8,.7,10),dark,x*2.3,.8,z,g).rotation.z=Math.PI/2}));
@@ -5249,11 +5489,14 @@ function buildMission(v,mk,route,pilot,plan){
   const ringMat=new T.MeshBasicMaterial({color:0x2ec4c9}),ringNext=new T.MeshBasicMaterial({color:0xffe27a});
   const beamMat=new T.MeshBasicMaterial({color:0x2ec4c9,transparent:true,opacity:.22,depthWrite:false}),beamRed=new T.MeshBasicMaterial({color:0xff4d5e,transparent:true,opacity:.25,depthWrite:false});
   const stops=course.cps.map((cp,i)=>{
-    const final=cp.final,kind=!final||type==='rally'?'ring':type==='strike'?'targets':'photo',p=CP(cp.s);
+    const final=cp.final,kind=!final||type==='rally'?'ring':type==='strike'?(v.cat==='air'?'base':'targets'):'photo',p=CP(cp.s);
     const st={name:final&&plan?'at '+plan.stop.where:cp.near,x:cp.x,z:cp.z,s:cp.s,final,targets:[],kind};
     const gh=v.cat==='air'?heightAt(cp.x,cp.z):p.y;
     if(kind==='ring'){const R=v.cat==='air'?24:v.cat==='sea'?15:18;st.y=v.cat==='air'?cp.y:gh+R*.6;
       st.ring=new T.Mesh(new T.TorusGeometry(R,v.cat==='air'?2.6:2.2,10,40),i===0?ringNext:ringMat);st.ring.position.set(cp.x,st.y,cp.z);scene.add(st.ring)}
+    // round 10 (J and Phoenix): a plane run ends at a gang base. Its outpost isn't a target any more: you scout it (see baseStep)
+    else if(kind==='base'){const tg=makeTarget(T,'outpost'),q=CP(course.end-150),tx=q.x+q.nx*outLat,tz=q.z+q.nz*outLat;tg.g.position.set(tx,heightAt(tx,tz),tz);
+      tg.g.rotation.y=Math.atan2(q.dx,q.dz)+(outLat>0?0:Math.PI);scene.add(tg.g);tg.pos=new T.Vector3(tx,heightAt(tx,tz)+6,tz);st.outpost=tg;st.x=tx;st.z=tz;st.y=tg.pos.y}
     else{const kinds=kind==='photo'?['camp']:v.cat==='air'?['outpost']:['radar','block'];
       // the targets sit where you pass them, a little before the outpost: the block on the road (or under the lane), the radar or camp off to the side
       kinds.forEach(kd=>{const tg=makeTarget(T,kd),out=kd==='outpost';tg.kind=kd;tg.hp=tg.max=kd==='radar'?4:kd==='block'?3:out?outHP:1;
@@ -5268,6 +5511,12 @@ function buildMission(v,mk,route,pilot,plan){
       const ox=cp.x-p.nx*(v.cat==='ground'?75:95),oz=cp.z-p.nz*(v.cat==='ground'?75:95);op.position.set(ox,heightAt(ox,oz),oz);scene.add(op)}
     return st;
   });
+  // round 10: the gang base (a plane run's last stop): the outpost, the middle of the open area around it, where its defender
+  // stands (or, for the Sky Fortress, circles), and how much armor the defender has (see BOSS_AMMO)
+  let base=null;{const fs=stops[stops.length-1];if(fs.kind==='base'){const sB=course.end-480,q=CP(sB),c2=CP(course.end-300);let lat=-outLat*.5,ty=plan&&plan.stop&&plan.stop.assault?'fort':['tank','mech','fort'][(plan?plan.k:0)%3];
+      if(ty!=='fort'){const ok=[lat,0,-lat,lat*3,-lat*3].find(l=>!waterAt(q.x+q.nx*l,q.z+q.nz*l));if(ok==null) ty='fort';else lat=ok}
+      base={x:c2.x,z:c2.z,y:heightAt(c2.x,c2.z),ox:fs.x,oz:fs.z,s:sB,dx:q.dx,dz:q.dz,lat,type:ty}}}
+  const bossHP=Math.max(30,Math.round((VW.beam?gunHz*BOSS_GUN:Math.min(gunHz*BOSS_GUN,gunAmmo(v)*BOSS_AMMO))*((VW.dmg||4)>=20?2:1)*(1+.1*Math.min(3,plan?plan.d:1))));
   // bad guys along the way: each group shows up a few seconds ahead of you
   const enc=[],H=course.hop;
   for(let h=0;h<3;h++){const s0=h*H;
@@ -5278,7 +5527,12 @@ function buildMission(v,mk,route,pilot,plan){
       if(tier.fort!==0) enc.push({s:s0+.42*H,kind:'fort'});enc.push({s:s0+.58*H,kind:'convoy',n:h===2?3:2,v:h});enc.push({s:s0+.7*H,kind:'balloons'});
       if(tier.recon!==false&&(h===1||(h===2&&tier.group>2))) enc.push({s:s0+.2*H,kind:'recon'});if(tier.jets&&h>0) enc.push({s:s0+.12*H,kind:'jets',n:tier.jets});
       // round 7: a fuel depot on the second and third hops, and some crates on every hop
-      if(h>0) enc.push({s:s0+.8*H,kind:'depot'});enc.push({s:s0+rnd(.33,.52)*H,kind:'crates'})}
+      if(h>0) enc.push({s:s0+.8*H,kind:'depot'});enc.push({s:s0+rnd(.33,.52)*H,kind:'crates'});
+      // round 10 (J and Phoenix: not just drones): helicopters from the first mission, a slow gang bomber on the middle hop (and
+      // on the last one from the second city), and the gang base with its defender at the end
+      const dd=tier.d||0;if(h===0||(h===2&&dd>=.57)) enc.push({s:s0+(h?.66:.86)*H,kind:'helis',n:dd<.57?1:2});
+      if(h===1||(h===2&&dd>=1)) enc.push({s:s0+(h===1?.5:.45)*H,kind:'bombers',n:1});
+      if(h===2) enc.push({s:course.end-Math.max(700,cruise*5),kind:'base'})}
     else if(v.cat==='ground'){enc.push({s:s0+.3*H,kind:'bots',n:tier.group});enc.push({s:s0+.55*H,kind:'block'});enc.push({s:s0+.78*H,kind:'hover',n:2});
       if(tier.trucks&&h>0) enc.push({s:s0+.4*H,kind:tier.trucks>1&&h===2?'chase':'oncoming'})}
     else{enc.push({s:s0+.35*H,kind:'drones',n:tier.group,low:true});enc.push({s:s0+.66*H,kind:'mines'})}}
@@ -5294,7 +5548,7 @@ function buildMission(v,mk,route,pilot,plan){
     maxS,heightAt,waterAt,size,root,lastBonk:-9,model,ringMat,ringNext,kit:foeKit(T,renderer),fxSph:new T.SphereGeometry(1,12,8),fxRing:new T.RingGeometry(.82,1,40),orbGeo:new T.SphereGeometry(1.5,12,8),orbMat:new T.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),orbGood:new T.MeshBasicMaterial({color:0x7ff0f3,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),shotGeo:VW.rocket?new T.CylinderGeometry(.35,.35,2.6,8).rotateX(Math.PI/2):v.cat==='air'?new T.BoxGeometry(.45,.45,1):new T.BoxGeometry(.32,.32,1),shotMat:new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
     puffGeo:new T.SphereGeometry(1,10,7),flashMesh:(()=>{const f=new T.Mesh(new T.SphereGeometry(1.1,8,6),new T.MeshBasicMaterial({color:0xffcfa8,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));f.visible=false;f.add(atmGlow(T,0xffb070,5,.5));scene.add(f);return f})(),
     beam:VW.beam?(()=>{const b=new T.Mesh(new T.CylinderGeometry(.25,.25,1,6,1,true).rotateX(Math.PI/2).translate(0,0,.5),new T.MeshBasicMaterial({color:VW.color,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));b.visible=false;scene.add(b);return b})():null,wpn:VW,heat:0,hot:false,gunSide:0,guns:v.cat==='air'?model.userData.guns||null:null,msl:mslCount(v),mslMax:mslCount(v),missiles:[],mslCd:0,mslShot:0,mslHits:0,mslMesh:v.cat==='air'?mslMesh(T):null,armMul:1/(1+.1*vSt(v).arm)/condMul(v),gunMul:1+.1*vSt(v).dmg,rateMul:1/(1+.05*vSt(v).rate),intel:0,bitGeo:new T.BoxGeometry(1.4,1.4,1.4),bitMat:toonMat(T,0x9a6a3a),VEX,minElev:t.min,low:!!course.low,run,radarUp:42+gh,radar:0,spotted:0,arch,treeGrid:course.low?TG:null,radarMesh,
-    obst,plan,sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?gunAmmo(v):0,ammo:v.cat==='air'&&!VW.beam?gunAmmo(v):0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
+    obst,plan,base,bossHP,escN:0,escCash:0,escQ:[],sthr:1,burstT:0,burstGap:0,shotN:0,lockR:lockRange(cruise),lockNeed:lockTime(v),radR:radarRange(cruise),crateN:0,crateKO:0,tgtKO:0,majorKO:0,streak:0,bestStreak:0,streakCash:0,tgtN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,majorN:v.cat==='air'?stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,tgtVal:v.cat==='air'?VAL.outpost*stops.reduce((a,st)=>a+(st.targets||[]).filter(t=>t.hard).length,0):0,pick:pickups,pkTex,ammoMax:v.cat==='air'&&!VW.beam?gunAmmo(v):0,ammo:v.cat==='air'&&!VW.beam?gunAmmo(v):0,slugGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.13,.17,1,6).rotateX(Math.PI/2):null,
     slugMat:VW.gun&&v.cat==='air'?new T.MeshPhongMaterial({color:0x9aa1a8,specular:0xffffff,shininess:110,emissive:0x1e2226}):null,
     trGeo:VW.gun&&v.cat==='air'?new T.CylinderGeometry(.36,.14,1,6).rotateX(Math.PI/2):null,trMat:new T.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false}),
     trCoreMat:new T.MeshBasicMaterial({color:0xffe9d6,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false}),
@@ -5316,7 +5570,7 @@ function buildMission(v,mk,route,pilot,plan){
   M.raf=requestAnimationFrame(missionLoop);
   setCam('cockpit');M.camSnap=true;laneTint();
   {const b=$('#m-brief'),who=String(pilot.name||'Pilot').split(' ')[0];
-    b.innerHTML=`<small>TOWER</small>${course.low?`${esc(who)}, ${plan?`${plan.done?'patrol':'mission '+(plan.k+1)+' of 7'} from ${esc(CITY[plan.city].name)}: ${plan.stop.assault?'the gang fortress at '+esc(CITY[plan.stop.assault].name):'the gang outpost at '+esc(plan.stop.where)}, by way of ${esc(run.name)}.`:`low-level run: ${esc(run.name)}. ${esc(run.brief)}`} Stay low in the pink boxes: climb above the red radar line and the gang spots you.${obstBrief(obst,mk)}${type==='strike'?' At the end, destroy the enemy outpost: lock on from far out and fire missiles, or keep the guns on it.':''}`:`${esc(who)}, three quick hops to the Badlands outpost ${esc(stops[2].name)}. ${v.cat==='ground'?'Stay on the road, blast the bots and grab the gems!':v.cat==='sea'?'Follow the rings on the water and blast the drones and mines!':'Fly through the pink boxes: they line you up on the targets. Pull the stick down to climb, push it up to dive. Blast the drones!'}`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap left or right (or flick the stick twice) to barrel roll and smash close bad guys. AUTOPILOT can fly you back on course.':''}<em>Tap anywhere to skip</em>`;b.hidden=false}
+    b.innerHTML=`<small>TOWER</small>${course.low?`${esc(who)}, ${plan?`${plan.done?'patrol':'mission '+(plan.k+1)+' of 7'} from ${esc(CITY[plan.city].name)}: ${plan.stop.assault?'the gang fortress at '+esc(CITY[plan.stop.assault].name):'the gang outpost at '+esc(plan.stop.where)}, by way of ${esc(run.name)}.`:`low-level run: ${esc(run.name)}. ${esc(run.brief)}`} Stay low in the pink boxes: climb above the red radar line and the gang spots you.${obstBrief(obst,mk)}${type==='strike'?' Bad guys run for their base and shoot back: catch them, because any that get there cost you reward money and help guard it. At the gang base, knock out its giant defender (there is room to swing around and come back at it), then fly over the outpost to scout it.':''}`:`${esc(who)}, three quick hops to the Badlands outpost ${esc(stops[2].name)}. ${v.cat==='ground'?'Stay on the road, blast the bots and grab the gems!':v.cat==='sea'?'Follow the rings on the water and blast the drones and mines!':'Fly through the pink boxes: they line you up on the targets. Pull the stick down to climb, push it up to dive. Blast the drones!'}`}${v.cat==='air'&&(S.assist||'casual')==='casual'?' Double tap left or right (or flick the stick twice) to barrel roll and smash close bad guys. AUTOPILOT can fly you back on course.':''}<em>Tap anywhere to skip</em>`;b.hidden=false}
   root.addEventListener('pointerdown',()=>{if(M&&M.intro>0) M.intro=.001},true);
 }
 function missionResize(){if(!M) return;const r=M.root;M.renderer.setSize(r.clientWidth,r.clientHeight);M.camera.aspect=r.clientWidth/r.clientHeight;ckLook();turnCheck()}
@@ -5482,7 +5736,20 @@ function apSteer(){const P=M.P,pts=M.course.pts,end=pts[pts.length-1],la=(M.prog
   if(O&&M.ext) return 0;
   let d=O?Math.atan2(-(O.x-P.x),-(O.z-P.z))-P.yaw:Math.atan2(-(q.x+q.dx*over-P.x),-(q.z+q.dz*over-P.z))-P.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return clamp(-d*AP_GAIN,-1,1)}
 // on a low-level run the plane aims at the boxes' height a little way ahead, so it follows the ground closely
-function lowHold(P){const L=Math.max(40,P.speed*.55),q=coursePoint(M.course.pts,(M.prog||0)+L);return clamp(Math.atan2(q.y-P.y,L),-.45,.45)}
+function lowHold(P){const L=Math.max(40,P.speed*.55),q=coursePoint(M.course.pts,(M.prog||0)+L);return clamp(Math.atan2(arenaY(P,L,q.y)-P.y,L),-.45,.45)}
+// round 10: at the gang base the plane holds a safe height (ARENA_H) over the ground, trees and rock pillars ahead of it
+// instead of the course's, and dives to attack height when the defender is ahead of it: a little above a ground defender,
+// level with the Sky Fortress
+function arenaY(P,L,y){if(!M.fight||!P.q) return y;const T=window.THREE,f=new T.Vector3(0,0,-1).applyQuaternion(P.q);let g=-1e9;
+  for(const k of [.4,1,1.7]){const x=P.x+f.x*L*k,z=P.z+f.z*L*k;g=Math.max(g,M.heightAt(x,z),treeTop(x,z,10)+8-ARENA_H)}
+  let want=g+ARENA_H+8;const b=M.bossE;
+  if(b&&b.state==='live'){const dx=b.p.x-P.x,dz=b.p.z-P.z,d=Math.hypot(dx,dz);if(d<900&&(dx*f.x+dz*f.z)/Math.max(d,1)>.6) want=b.p.y+BOSS[b.boss].up}
+  return Math.max(want,g+ARENA_H)}
+// the top of the tallest tree or rock pillar within r of (x,z), or far below the ground if there's none
+function treeTop(x,z,r){const G=M.treeGrid;if(!G) return -1e9;const bx=Math.floor(x/40),bz=Math.floor(z/40);let top=-1e9;
+  for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){const a=G.get((bx+i)*100003+(bz+j));if(!a) continue;
+    for(let k=0;k<a.length;k+=5) if(a[k+3]>top&&Math.hypot(a[k]-x,a[k+1]-z)<a[k+4]+r) top=a[k+3]}
+  return top}
 function starStep(dt,ix,iy){
   const T=window.THREE,P=M.P,F=M.FM,k=M.keys||{};
   // how hard the turn is: 0 for ordinary steering, easing up to 1 once the stick has been held all the way over
@@ -5496,7 +5763,7 @@ function starStep(dt,ix,iy){
   const agl=P.y-Math.max(M.heightAt(P.x,P.z),M.heightAt(ax,az),M.heightAt((P.x+ax)/2,(P.z+az)/2));
   // up and down: let go and it follows the height of the guide boxes ahead. Pull or push and the stick blends in on top,
   // so even a small nudge moves the nose the way you pushed it; all the way over is full control (about 34 degrees)
-  const hold=!M.course?0:M.low?lowHold(P):clamp((coursePoint(M.course.pts,(M.prog||0)+150).y-P.y)/70,-.4,.4),u=Math.max(0,Math.abs(iy)-.15)/.85;
+  const hold=!M.course?0:M.low?lowHold(P):clamp((arenaY(P,150,coursePoint(M.course.pts,(M.prog||0)+150).y)-P.y)/70,-.4,.4),u=Math.max(0,Math.abs(iy)-.15)/.85;
   let tp=hold*(1-u)+Math.sign(iy)*u*.6;
   {const fl=M.low?8+P.speed*.035:40;if(agl<fl) tp=Math.max(tp,clamp((fl-agl)/fl,0,1)*.6)}
   P.spitch=(P.spitch||0)+(tp-(P.spitch||0))*Math.min(1,dt*(M.low?3.2:2.2));
@@ -5586,7 +5853,7 @@ function drawHUD(fwd,lead){
   const T=window.THREE,P=M.P,F=M.FM,C='#8dffc8';
   const bp=new T.Vector3(P.x,P.y,P.z).addScaledVector(fwd,400).project(M.camera),bx=(bp.x+1)/2*W,by=(1-bp.y)/2*H;
   const cr=$('#m-cross');if(cr){cr.style.left=bx+'px';cr.style.top=by+'px'}
-  drawMarks(g,W,H);drawLock(g,W,H);drawTgtHP(g,W,H);drawHeat(g,bx,by);drawAmmo(g,bx,by);drawHitMark(g,bx,by);
+  drawMarks(g,W,H);drawLock(g,W,H);drawTgtHP(g,W,H);drawBossBar(g,W,H);drawHeat(g,bx,by);drawAmmo(g,bx,by);drawHitMark(g,bx,by);
   if(M.v.cat==='air'&&M.cam!=='cockpit'){const a=clamp(((P.speed||0)-70)/260,0,.35)+(P.boostK||0)*.4;if(a>.04){g.save();g.strokeStyle=`rgba(255,255,255,${a.toFixed(2)})`;g.lineWidth=2;const R=Math.max(W,H);
     for(let i=0;i<18;i++){const an=Math.random()*Math.PI*2,r0=R*(.32+Math.random()*.3),r1=r0+30+Math.random()*80*(1+(P.boostK||0));g.beginPath();g.moveTo(bx+Math.cos(an)*r0,by+Math.sin(an)*r0);g.lineTo(bx+Math.cos(an)*r1,by+Math.sin(an)*r1);g.stroke()}g.restore()}}
   g.strokeStyle=C;g.fillStyle=C;g.lineWidth=1.6;g.font='700 13px ui-monospace,Menlo,monospace';g.shadowColor='rgba(0,0,0,.85)';g.shadowBlur=1.5;
@@ -5721,7 +5988,9 @@ function missionLoop(now){
     if(st.targets.every(t=>!t.alive)){if(!air||(M.winT=(M.winT||0)+dt)>1.4) return advanceStop()}
   } else if(st.kind==='photo') autoPhoto(st);
   M.offCourse=0;M.around=null;
-  if(air&&st.final&&st.kind==='targets'&&st.targets.some(t=>t.alive)){
+  if(st.kind==='base'){const r=baseStep(dt,st,dist);if(r==='done') return advanceStop();if(r==='held'){M.missedFinal=true;return finishMission(true)}
+    if(!M.fight&&M.offD>220&&dist>near) backToCourse()}
+  else if(air&&st.final&&st.kind==='targets'&&st.targets.some(t=>t.alive)){
     // the enemy outpost: fly past it while it's still standing and you come around for another pass, like a real strafing
     // run: keep going straight for a couple of seconds after each pass (so there's room to line up), then swing back around.
     // In Starfighter mode the plane swings back by itself (so does the autopilot), and once the nose is on it you fly straight
@@ -5753,7 +6022,7 @@ function missionLoop(now){
   if(air&&M.pick.length) pickStep(dt);
   if(M.loot.length) lootStep(dt);
   // bad guys show up a few seconds ahead of you as you go (round 7: before they come into radar range)
-  {const act=air?Math.max(M.radR*1.15,M.cruise*10):v.cat==='sea'?560:380;while(M.encI<M.enc.length&&M.prog+act>=M.enc[M.encI].s) foeSpawn(M.enc[M.encI++])}
+  {const act=air?Math.max(M.radR*1.15,M.cruise*10):v.cat==='sea'?560:380;M.actD=act;while(M.encI<M.enc.length&&M.prog+act>=M.enc[M.encI].s) foeSpawn(M.enc[M.encI++])}
   foeStep(dt,fwd);fxStep(dt);
   // aim assist: things you can shoot right now
   const aimables=[];
@@ -5807,8 +6076,8 @@ function missionLoop(now){
   for(const s of M.shots){
     s.life-=dt;
     if(assist==='casual'){let best=null,bd=1e9;
-      for(const a of aimables){const to=a.p.clone().sub(s.m.position);const L=to.length();if(L<700&&to.normalize().dot(s.v.clone().normalize())>.93&&L<bd){bd=L;best=a}}
-      if(best){const want=best.p.clone().sub(s.m.position).normalize().multiplyScalar(s.v.length());s.v.lerp(want,Math.min(1,dt*2.5))}}
+      for(const a of aimables){const to=a.p.clone().sub(s.m.position);const L=to.length();if(L<700&&to.normalize().dot(s.v.clone().normalize())>(a.e&&a.e.boss?BOSS_CONE:.93)&&L<bd){bd=L;best=a}}
+      if(best){const want=best.p.clone().sub(s.m.position).normalize().multiplyScalar(s.v.length());s.v.lerp(want,Math.min(1,dt*(best.e&&best.e.boss?4:2.5)))}}
     if(s.rocket){const sp=s.v.length(),tgt=Math.min(s.mvW,sp+s.mvW*1.8*dt);s.v.multiplyScalar(tgt/Math.max(sp,1e-3));s.puffT-=dt;if(s.puffT<=0){s.puffT=.03;puff(s.m.position,0xd8dde2,1.2,1.1,2)}}
     else s.v.y-=GW*dt;
     const a0=s.m.position.clone();s.m.position.addScaledVector(s.v,dt);
@@ -5834,7 +6103,7 @@ function missionLoop(now){
   // lead marker: where the target will be when your rounds get there (gravity drop included)
   if(M.armed&&!W.beam&&assist!=='casual'){let best=null,bd=1e9;
     for(const a of aimables){const to=a.p.clone().sub(me),L=to.length();if(L<800&&to.normalize().dot(fwd)>.8&&L<bd){bd=L;best=a}}
-    if(best){const mvW=W.rocket?W.mv/4*.8:W.mv/4*(W.gun&&air?GUN_FAST:1),t=bd/(mvW+Math.max(P.speed,0)*.5);lead=best.p.clone();if(best.e&&best.e.vel) lead.addScaledVector(best.e.vel,t*M.cruise*.8);if(!W.rocket) lead.y+=.5*GW*t*t}}
+    if(best){const mvW=W.rocket?W.mv/4*.8:W.mv/4*(W.gun&&air?GUN_FAST:1),t=bd/(mvW+Math.max(P.speed,0)*.5);lead=best.p.clone();if(best.e&&best.e.vel) lead.addScaledVector(best.e.vel,t*(best.e.spd!=null?best.e.spd:M.cruise*.8));if(!W.rocket) lead.y+=.5*GW*t*t}}
   for(const b of M.bits){b.life-=dt;b.v.y-=30*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;if(b.life<=0) M.scene.remove(b.m)}
   M.bits=M.bits.filter(b=>b.life>0);
   // LOCK-ON. Planes (round 7, J and Phoenix: automatic, and from further out): the radar picks a target up to two or two and
@@ -5909,7 +6178,7 @@ function mslStep(dt,aimables,fwd,me){const T=window.THREE,nz=new T.Vector3(0,0,-
 // the blast knocks out what it hit and anything else close by
 function mslBoom(s,hit,aimables){s.dead=true;M.scene.remove(s.m);fxBlast(s.p.clone(),1.4,0xffa24a);
   const near=aimables.filter(a=>aimLive(a)&&((hit&&aimKey(a)===aimKey(hit))||a.p.distanceTo(s.p)<MSL_SPLASH));
-  if(near.length) M.mslHits++;near.forEach(a=>hitAim(a,a.t&&a.t.hard?Math.ceil(a.t.max*MSL_HARD):4,'missile'))}
+  if(near.length) M.mslHits++;near.forEach(a=>hitAim(a,a.t&&a.t.hard?Math.ceil(a.t.max*MSL_HARD):a.e&&a.e.boss?Math.ceil(a.e.max*MSL_BOSS):4,'missile'))}
 function heatUI(){const h=Math.round(M.heat*40)/40;if(h===M.heatShown&&M.hot===M.hotShown) return;M.heatShown=h;M.hotShown=M.hot;
   const r=$('#m-heat'),f=$('#m-fire'),l=$('#m-firel');
   if(r){r.style.setProperty('--hp',Math.round(h*100)+'%');r.style.setProperty('--hc',M.hot?'#ff3b30':h>.7?'#ff7a2a':'#ffd27a')}
@@ -5918,7 +6187,7 @@ function mslUI(){const k=M.msl+'|'+(M.lockOn&&M.msl>0?1:0);if(k===M.mslShown) re
   if(b){b.classList.toggle('empty',M.msl<=0);b.classList.toggle('ready',!!M.lockOn&&M.msl>0)}}
 // ---------- round 7 (J and Phoenix): the ammo counter, the radar, target markers and pickup rings ----------
 // big targets: worth $10,000 each at the end of a flight, and the lock-on goes for them first
-const MAJOR=new Set(['bunker','jet','recon','heli','sam']),aimBig=a=>!!(a.t&&a.t.hard)||!!(a.e&&MAJOR.has(a.e.kind));
+const MAJOR=new Set(['bunker','jet','recon','heli','sam','bomber','boss']),aimBig=a=>!!(a.t&&a.t.hard)||!!(a.e&&MAJOR.has(a.e.kind));
 const PICK={ammo:{col:0xffa040,css:'#ffb347',name:'AMMO'},msl:{col:0x58d8ff,css:'#7ff0f3',name:'MISSILES'},star:{col:0xffd23a,css:'#ffe27a',name:'STAR'}},STAR_CASH=2500;
 // rounds left on the FIRE button: orange when it's down to 100, gray and EMPTY at none
 function ammoUI(){if(!M.ammoMax) return;const k=M.ammo+'|'+(M.hot?1:0);if(k===M.ammoShown) return;M.ammoShown=k;const a=$('#m-ammo'),f=$('#m-fire'),l=$('#m-firel');
@@ -5985,11 +6254,11 @@ function pickGet(r){const T=window.THREE,pos=new T.Vector3(r.x,r.y,r.z);r.got=tr
 // what's inside a crate (round 7): now and then (CRATE_LOOT of the time) a bonus floats up out of it: AMMO, MISSILES or CASH,
 // most likely whatever you're short of. Once you're close it drifts over to your plane, like a magnet
 const CRATE_LOOT=.3,LOOT_AMMO=200;
-function crateLoot(e){if(M.v.cat!=='air'||Math.random()>CRATE_LOOT) return;const T=window.THREE,w=[['ammo',M.ammoMax?(M.ammo<M.ammoMax*.6?3:1):0],['msl',M.msl<M.mslMax?2:0],['star',1.5]],tot=w.reduce((a,x)=>a+x[1],0);
-  let r=Math.random()*tot,kind='star';for(const [k,x] of w){if((r-=x)<0){kind=k;break}}
+function crateLoot(e,force){if(M.v.cat!=='air'||(!force&&Math.random()>CRATE_LOOT)) return;const T=window.THREE,w=[['ammo',M.ammoMax?(M.ammo<M.ammoMax*.6?3:1):0],['msl',M.msl<M.mslMax?2:0],['star',1.5]],tot=w.reduce((a,x)=>a+x[1],0);
+  let r=Math.random()*tot,kind='star';for(const [k,x] of w){if((r-=x)<0){kind=k;break}}if(force) kind=force;
   const g=new T.Group(),ic=new T.Sprite(new T.SpriteMaterial({map:pickTex(T,kind,M.pkTex),transparent:true,depthWrite:false}));ic.scale.setScalar(7);g.add(ic);
   const gl=new T.Sprite(new T.SpriteMaterial({map:fxTex(T).flare,color:PICK[kind].col,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));gl.scale.setScalar(15);g.add(gl);
-  g.position.copy(e.p);M.scene.add(g);M.loot.push({kind,g,t:0,y0:e.p.y});feed('CRATE OPENED',PICK[kind].name+' inside!','good')}
+  g.position.copy(e.p);M.scene.add(g);M.loot.push({kind,g,t:0,y0:e.p.y,full:!!force});feed(force?'SUPPLY DROP':'CRATE OPENED',PICK[kind].name+(force?' for the fight':' inside!'),'good')}
 function lootStep(dt){const T=window.THREE,P=M.P,me=new T.Vector3(P.x,P.y,P.z),f=new T.Vector3(0,0,-1).applyQuaternion(P.q);
   for(const l of M.loot){l.t+=dt;const g=l.g,to=me.clone().sub(g.position),d=to.length();g.children[1].material.opacity=.45+.25*Math.sin(l.t*8);
     if(l.t<1){g.position.y=l.y0+9*Math.sin(l.t*Math.PI/2);continue}
@@ -5998,8 +6267,8 @@ function lootStep(dt){const T=window.THREE,P=M.P,me=new T.Vector3(P.x,P.y,P.z),f
     else if(-to.dot(f)<-60||l.t>30){l.fade=(l.fade==null?1:l.fade)-dt*2;g.scale.setScalar(Math.max(.01,l.fade));if(l.fade<=0) l.done=true}}
   M.loot=M.loot.filter(l=>{if(l.done) M.scene.remove(l.g);return !l.done})}
 function lootGet(l){l.done=true;M.lootGot=(M.lootGot||0)+1;sfx('gate');fxSp(fxTex(window.THREE).flare,PICK[l.kind].col,l.g.position.clone(),{s0:2,s1:8,dur:.3,add:true,fi:0,op:.8,near:false});
-  if(l.kind==='ammo'){M.ammo=Math.min(M.ammoMax,M.ammo+LOOT_AMMO);M.ammoShown=null;ammoUI();feed('BONUS AMMO','+'+LOOT_AMMO+' rounds','good')}
-  else if(l.kind==='msl'){const n=Math.min(2,M.mslMax-M.msl);M.msl+=n;(M.model.userData.msl||[]).forEach((m,i)=>{m.visible=i>=M.mslMax-M.msl});M.mslShown=null;mslUI();feed('BONUS MISSILES','+'+n,'good')}
+  if(l.kind==='ammo'){M.ammo=l.full?M.ammoMax:Math.min(M.ammoMax,M.ammo+LOOT_AMMO);M.ammoShown=null;ammoUI();feed(l.full?'AMMO FULL':'BONUS AMMO',l.full?M.ammoMax+' rounds':'+'+LOOT_AMMO+' rounds','good')}
+  else if(l.kind==='msl'){const n=l.full?M.mslMax-M.msl:Math.min(2,M.mslMax-M.msl);M.msl+=n;(M.model.userData.msl||[]).forEach((m,i)=>{m.visible=i>=M.mslMax-M.msl});M.mslShown=null;mslUI();feed(l.full?'MISSILES FULL':'BONUS MISSILES',l.full?M.mslMax+' on the rails':'+'+n,'good')}
   else flyBonus('star',STAR_CASH,'BONUS CASH')}
 // a heat gauge curls around the left of the crosshair while the guns are warm, where you can see it with your thumb on FIRE
 function drawHeat(g,x,y){if(M.v.cat!=='air'||!(M.heat>.02||M.hot)) return;const r=31,a0=Math.PI*.62,span=Math.PI*.76;g.save();g.lineCap='round';
@@ -6058,7 +6327,7 @@ function backToCourse(){const P=M.P;warn('BACK TO THE COURSE!',.6);
   if((S.assist||'casual')==='casual'){const q=coursePoint(M.course.pts,Math.min(M.course.end,M.prog+300));let want=Math.atan2(-(q.x-P.x),-(q.z-P.z))-P.yaw;while(want>Math.PI)want-=2*Math.PI;while(want<-Math.PI)want+=2*Math.PI;M.offCourse=clamp(want,-1,1)*.5}}
 // LOW-LEVEL RUN checks each frame: the radar line, the ground, the trees and rock pillars, and the arch
 function lowStep(dt){const P=M.P,c=M.course,prog=M.prog||0,q=coursePoint(c.pts,prog),ceil=q.y+M.radarUp,over=P.y-ceil;
-  const live=M.intro<=0&&prog>60&&prog<c.end-260&&!M.done;
+  const live=M.intro<=0&&prog>60&&prog<c.end-260&&!M.done&&!M.fight;
   if(M.radarMesh){const rm=M.radarMesh,op=live?clamp(1+over/30,0,1)*.85:0;rm.position.set(Math.round(P.x/100)*100,ceil,Math.round(P.z/100)*100);rm.material.opacity=op;rm.visible=op>.01}
   // above the radar line the gang's radar starts to see you: stay up too long and they send drones
   M.spotCd=Math.max(0,(M.spotCd||0)-dt);
@@ -6100,7 +6369,8 @@ function warn(msg,dur){const w=$('#m-warn');if(!w) return;w.textContent=msg;w.hi
 function hudMission(st,dist){
   const P=M.P,v=M.v,km=(dist/(100*MWS)).toFixed(1);
   const left=st.targets.filter(t=>t.alive).length;
-  $('#m-obj').textContent=st.kind==='ring'?(st.final?`Reach the Badlands outpost ${st.name} · ${km} km`:`${v.cat==='air'?'Fly':'Drive'} through checkpoint ${M.idx+1} ${st.name} · ${km} km`):
+  const bs=st.kind==='base'?M.foes.find(e=>e.boss&&e.state==='live'):null;
+  $('#m-obj').textContent=st.kind==='base'?(M.bossDown?`Fly over the outpost ${st.name} to scout it · ${km} km`:bs?`Knock out the ${bs.title} guarding the base ${st.name} (${Math.max(0,Math.round(100*bs.hp/bs.max))}% left) · ${km} km`:`Fly to the gang base ${st.name} · ${km} km`):st.kind==='ring'?(st.final?`Reach the Badlands outpost ${st.name} · ${km} km`:`${v.cat==='air'?'Fly':'Drive'} through checkpoint ${M.idx+1} ${st.name} · ${km} km`):
     st.kind==='photo'?`Fly past the gang camp ${st.name} for a photo · ${km} km`:
     (st.targets.some(t=>t.hard)?`Destroy the enemy outpost ${st.name} (${Math.max(0,Math.round(100*st.targets[0].hp/st.targets[0].max))}% left) · ${km} km`:`Blast the outpost radar ${st.name} (${left} left) · ${km} km`);
   const spd=v.cat==='air'?Math.round(P.vr/KT):Math.round(Math.abs(P.speed)/M.maxS*vSpec(v).top*engMul(v));
@@ -6113,7 +6383,7 @@ function hudMission(st,dist){
   const hb=$('#m-hull');hb.style.width=clamp(P.hull,0,100)+'%';hb.style.background=P.hull<30?'var(--bad)':P.hull<60?'var(--warn)':'var(--ok)';
   const T=window.THREE;const mk=new T.Vector3(st.x,st.y,st.z).project(M.camera);
   const lab=$('#m-label'),arr=$('#m-arrow');const W=M.root.clientWidth,H=M.root.clientHeight;
-  const nm=st.kind==='ring'?st.name:st.kind==='photo'?(st.final?'Outpost':'Camp')+' · '+st.name:(st.targets.some(t=>t.hard)?'Enemy outpost':st.final?'Outpost radar':st.targets.find(t=>t.alive)?.label||'Target');
+  const nm=st.kind==='base'?(M.bossDown||!bs?'Outpost · '+st.name:bs.title):st.kind==='ring'?st.name:st.kind==='photo'?(st.final?'Outpost':'Camp')+' · '+st.name:(st.targets.some(t=>t.hard)?'Enemy outpost':st.final?'Outpost radar':st.targets.find(t=>t.alive)?.label||'Target');
   const onIt=!!(M.lockA&&M.lockA.t&&st.targets.includes(M.lockA.t));
   if(mk.z<1&&Math.abs(mk.x)<.95&&Math.abs(mk.y)<.95){lab.hidden=onIt;lab.style.left=((mk.x+1)/2*W)+'px';lab.style.top=((1-mk.y)/2*H)+'px';lab.textContent=nm+' · '+km+'km';arr.hidden=true}
   else{lab.hidden=true;arr.hidden=false;let ax=mk.x,ay=mk.y;if(mk.z>1){ax=-ax;ay=-ay}arr.style.transform=`rotate(${Math.atan2(ax,ay)}rad)`}
@@ -6136,7 +6406,8 @@ function finishMission(won){
   const lowRun=!!M.low,spottedN=M.spotted||0,archOK=!!M.archOK,mslShot=M.mslShot||0,mslHits=M.mslHits||0,obN=(M.obst||[]).length,dodges=M.dodges||0,plan=M.plan,outDown=!!M.outpostDown,missedFin=!!M.missedFinal;
   const v=M.v,mk=M.mk,ko=M.ko,type=M.type,hits=M.hits,photos=M.photos,bulls=M.bulls||0,missed=(M.missed||0)+(M.missedFinal?1:0),score=M.score||0,tier=M.tier,outName=M.stops[M.stops.length-1].name,rings=M.laneGot||0,rolls=M.rolls||0;
   const stars=won?(air?(score-tg.sc>=tg.max*.75?3:score-tg.sc>=tg.max*.4?2:1):(score>=M.scoreMax*.7?3:score>=M.scoreMax*.4?2:1)):0,starTxt='★'.repeat(stars)+'☆'.repeat(3-stars);
-  banner(won?(M.missedFinal?'MISSION DONE!':M.outpostDown?'OUTPOST DOWN!':'OUTPOST FOUND!'):'MAYDAY!',won?starTxt:'',won?'win':'lose');sfx(won?'win':'lose');
+  banner(won?(M.missedFinal?'MISSION DONE!':M.base&&M.outpostDown?'OUTPOST SCOUTED!':M.outpostDown?'OUTPOST DOWN!':'OUTPOST FOUND!'):'MAYDAY!',won?starTxt:'',won?'win':'lose');
+  const escN=M.escN||0,escCash=M.escCash||0;sfx(won?'win':'lose');
   setTimeout(()=>{
     closeMission();
     if(won){
@@ -6146,7 +6417,8 @@ function finishMission(won){
       // the campaign: a plane mission that knocked out its outpost moves you one stop down the road (and a cleared city pays a bonus)
       const adv=plan&&outDown&&!missedFin?campHold(plan):null;
       // round 7: a plane run pays the mission pay, plus the flight bonus (cash, flat), plus the end-of-flight bonuses. Cars and boats keep the points formula
-      const pay=Math.round(base*(1+.03*level())*tier.rew),cr=air?pay+score+ends.sum+(firstTime?25000:0)+(adv&&adv.bonus||0):Math.round((base+300*ko+3*score)*(1+.03*level())*tier.rew)+(firstTime?25000:0)+1000*bulls+(adv&&adv.bonus||0);S.res.credits+=cr;S.xp+=60;if(firstTime)S.res.ap=Math.min(5,S.res.ap+1);
+      // round 10: bad guys that got away to their base cost reward money (never more than half of what this flight earned)
+      const pay0=Math.round(base*(1+.03*level())*tier.rew),escCut=air?Math.min(escCash,Math.round((pay0+score+ends.sum)*.5)):0,pay=pay0,cr=air?pay+score+ends.sum-escCut+(firstTime?25000:0)+(adv&&adv.bonus||0):Math.round((base+300*ko+3*score)*(1+.03*level())*tier.rew)+(firstTime?25000:0)+1000*bulls+(adv&&adv.bonus||0);S.res.credits+=cr;S.xp+=60;if(firstTime)S.res.ap=Math.min(5,S.res.ap+1);
       const pilot=pilotFor();if(pilot) pilot.xp+=40;
       S.mwins=(S.mwins||0)+1;let prize='';
       if(PRIZES[S.mwins]) prize=grantPrize(VEH.find(x=>x.id===PRIZES[S.mwins]),'Mission '+S.mwins+' prize');
@@ -6161,6 +6433,7 @@ function finishMission(won){
           <div><span>Big targets: ${tg.maj} x ${money(MAJOR_CASH)}</span><b>${money(ends.maj)}</b></div>
           <div class="${ends.all?'':'miss'}"><span>${ends.all?'Every target destroyed':`Every target: ${tg.ko} of ${tg.n} destroyed`}</span><b>${ends.all?money(ends.all):money(ALL_CASH)+' missed'}</b></div>
           <div class="${ends.tot?'':'miss'}"><span>${ends.tot?'Total destruction, every crate too':`Total destruction: crates ${tg.cko} of ${tg.cn}`}</span><b>${ends.tot?money(ends.tot):money(TOTAL_CASH)+' missed'}</b></div>
+          ${escN?`<div class="miss"><span>Got away to their base: ${escN}</span><b>-${money(escCut)}</b></div>`:''}
           ${firstTime?`<div><span>First discovery</span><b>${money(25000)}</b></div>`:''}</div>`:`<div class="stats"><div class="stat"><span class="label">Score</span><b>${score.toLocaleString()}</b></div><div class="stat"><span class="label">Cash</span><b>+${money(cr)}</b></div><div class="stat"><span class="label">Bad guys KO</span><b>${ko}</b></div></div>`}
         <div class="muted" style="font-size:12px">${tier.name} challenge${tier.rew>1?` (cash x${tier.rew})`:''}. ${v.cat==='ground'?'Gems':v.cat==='air'?'Boxes':'Rings'}: ${rings}.${type==='strike'&&!air?' Targets: '+hits+'.':type==='recon'?' Photos: '+photos+'.':''}${rolls?' Barrel rolls: '+rolls+'.':''}${mslShot?' Missiles: '+mslHits+' hit'+(mslHits===1?'':'s')+' from '+mslShot+'.':''}${lowRun?(spottedN?' Spotted by radar: '+spottedN+'.':' Never spotted: ghost run!'):''}${archOK?' Flew under the arch!':''}${obN?' Obstacles cleared: '+dodges+' of '+obN+'.':''} ${stars<3?(air?'Earn a bigger flight bonus for three stars.':'Score more points for three stars.'):'Three stars!'}</div>
         ${campDone(adv,plan,missedFin)}

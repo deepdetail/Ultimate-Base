@@ -691,6 +691,53 @@ Asked for (a small first pass):
 - **Prices after real play:** how many missions a step should take. These are a first guess.
 - Maybe: a short sound for the capture, a dotted flight path drawn ahead of the plane, and an UPGRADES button on the launch bar.
 
+## Round 10 (December 24), J and Phoenix: bad guys that run for their base, more kinds of bad guys, and a giant defender at every gang base
+Asked for on a voice call, as a first pass:
+1. **Bad guys travel away from you, toward their base,** on the ground and in the air, so they're easier to shoot, and every one has a gun facing backward that shoots at you.
+2. **More variety than drones:** other airplanes and other things.
+3. **Phoenix: it's a recon mission,** so you shouldn't have to destroy the base with the cannons. Each base has ground targets or planes, and a giant end boss right before the final outpost: a tank, a giant robot or a huge airplane.
+4. **Room to circle back:** if you fly past the boss you have to come around and fly at it again, so the out-of-bounds should open up a little at the base.
+5. **John's answers:** a bad guy that escapes costs "reward money probably", and "they defend the base when you get there, so maybe it makes it harder because you have more people there".
+
+- **Bad guys run for their base** (plane missions only; cars and boats are unchanged):
+  - Drones, jets (in pairs), the recon plane and the new helicopters and bomber fly away from you along the course toward the gang base, low and weaving. The gang convoy drives away from you on the road (it used to come at you).
+  - Each one has a gun aimed back at you: a little twin gun under the drone's camera, a tail gun on the jets, the recon plane and the helicopters, a gunner's glass turret on the bomber's tail (it fires bursts of three), and a gun on the back of every gang truck, buggy and SUV that swings toward you.
+  - They only fire while you're behind them, within about 450 units and inside their rear cone, once every 2 to 4.6 seconds depending on the kind. A quarter slower on the first city, and slower again for slow planes, so a Cessna isn't swamped.
+  - **Enemy shots can hit now.** Before this round they never did: the headless test counted zero hits in two whole missions, because shots were aimed where the plane was and a fast plane slipped between two frames. Now a shot aims where the plane will be, the hit test covers the whole frame, and for its first two seconds a shot bends gently toward you while it's still in front of you. A hit costs 1.5 hull points on the first city, 2 in the middle and 2.5 on the hardest missions. Turrets and forts hit for at most one point more.
+- **New bad guys:**
+  - **Attack helicopters** (olive green, tail gun): one on the first hop of every run. From mission 5 of the first city on, two there and two more on the last hop. The depot's helicopter now takes off and runs for the base once you get close.
+  - **The gang bomber** (gray, four engines, twin tail, a gunner on the tail): slow, big and worth $6,000, on the middle hop of every run, and on the last hop too from the second city on.
+  - **Armed gang trucks, buggies and SUVs,** and at each base two **parked gang jets** ($2,500 each) and two gun turrets.
+- **Getting away costs reward money, and the base gets more guards** (John's answers):
+  - A bad guy that reaches its base, or that you fly past without knocking out, gets away: you lose what it would have paid for shooting it (a drone $500, a truck $1,500, the bomber $6,000), and a red line in the feed says so ("TRUCK GOT AWAY, -$1,500, it went to guard its base").
+  - Every one that got away is waiting at the base when you get there, as a guard: flyers circle the base and trucks park, and all of them shoot at you. At most six at once, and all the guards together fire at most one shot every 0.7 seconds.
+  - The results screen has a new line, "Got away to their base", with the count and the money lost. It never takes more than half of what the flight earned.
+- **The gang base and its giant defender (the recon win):**
+  - Every plane mission now ends at a gang base: the outpost, two parked jets, two gun turrets and a giant defender. The outpost isn't a target any more. Knock out the defender ($25,000), then fly over the outpost to scout it (within about 260 units, or on its own 25 seconds after the defender goes down): OUTPOST SCOUTED!, a camera flash and a $5,000 scouting bonus.
+  - **Three defenders, taking turns mission by mission:** the **Titan Tank** (patrols back and forth, its turret tracks you, a twin main gun and anti-air guns), the **Mega Robot** (a giant walking robot that turns to face you, arm guns and a head cannon) and the **Sky Fortress** (a giant bomber circling the base with turrets all over). The assault missions on a gang city always get the Sky Fortress, and so does a base with no dry ground for a tank or robot.
+  - Its name and armor bar sit at the top of the screen, with the seconds left in the last 30. It smokes under two thirds, burns under one third and fires faster under half. It goes down in a long chain of blasts (the robot topples) and its wreck keeps burning.
+  - **Its armor fits the plane:** about six seconds of every round hitting, or 22 percent of the plane's ammo if that's less, doubled for the heavy weapons (rockets and the railgun), plus 10 percent for each step of difficulty. A missile knocks off 8 percent.
+  - **Room to come around:** the fight happens in a circle around the base, 900 to 1,400 units across depending on the plane's speed (about six seconds of flying). Fly past the defender and the plane keeps going straight for a moment, then COME AROUND! In Starfighter mode (the default) the plane swings back around on its own for another pass. Past the edge of the circle: BACK TO THE BASE!
+  - Over the base the plane holds a safe height over the hills, trees and rock pillars, and dips to attack height when the defender is in front of it. In Starfighter mode your rounds also bend toward the defender from further off its line (it's huge).
+  - **Supply drop:** when the fight starts, a crate that fills your ammo and one that fills your missiles, if you're short on either. If you run completely dry with the defender still up, another drop every 10 seconds, so the fight can always be won.
+  - You can't ram the defender: it hurts and bounces you up and away, but it can't knock you out.
+  - **If you lose:** after 90 seconds (up to about two and a half minutes for slow planes), or if you fly far out of the circle, THE DEFENDER HELD THE BASE. The flight still pays, but the town isn't scouted, the ground team can't go in, and the mission card says "The defender at Green River held the base: fly mission 1 again to beat it."
+- **Words:** the tower briefing, the mission card, the town card and map sheet ("Outpost scouted"), the objective line ("Knock out the Titan Tank guarding the base at Green River (80% left)", then "Fly over the outpost to scout it") and the results screen all match the recon win now. The ground team step from round 9 is unchanged: it goes in once the outpost is scouted. A full refill from a supply drop says MISSILES FULL instead of BONUS MISSILES.
+- **Measured in the headless simulation** (the game's own autopilot flying, firing whenever something is ahead, Starfighter mode):
+  - 22 full missions on three random seeds: every one beat the defender and scouted the outpost, with no page errors.
+  - First city (16 runs: F-16, Cessna, L-39, hover jet, airship, rocket plane, the F-16 with rockets, beam and railgun, and a Cessna on Lake Tahoe): 76 to 100 percent hull left, defender fights of 7 to 31 seconds.
+  - Second city (2 runs): 62 and 80 percent hull left, fights of 23 and 32 seconds. Third city (4 runs): 31 to 68 percent hull left, fights of 23 to 36 seconds.
+  - Enemy hits per run: 7 to 25, the most on the hardest missions. Got away: 0 to 8 per run, costing $0 to $19,700.
+  - The other endings: the defender holding the base when time runs out, flying out of the fight area, and the outpost scouting itself 25 seconds after the defender goes down. Each gives the right banner, results text and map state, with no errors.
+  - Cars and boats: a Mustang and a tank on Moab, and the speedboat on Lake Tahoe (old and new builds side by side), drove for two minutes with no errors and none of the new behavior.
+  - Close-up renders of every new model checked: the drone's guns, jets, recon plane, helicopter, bomber, the armed trucks and the three defenders.
+
+### Next for bad guys and bosses
+- **Open for J and Phoenix:** should getting away cost more than money (John said "reward money probably", so that's all it does now)? Should the defender fit the town (a tank in the desert, the Sky Fortress over the lake) instead of taking turns? Should a lost defender fight cost anything beyond flying the mission again? Car and boat missions still play the old way (bad guys come at you): should they run too?
+- **Tuning after real play:** the damage, the armor and the 90-second clock are tuned against the autopilot, which flies better than a kid on a phone. The dials are in one place (REAR_, BOSS_ and DEF_ near the top of the bad guys' code).
+- Rough edges: in the other flying modes the come-around is all yours (the game only warns). The defenders are built from simple blocks like the rest of the game, and the guards don't dodge.
+- Maybe: a short camera swing to the defender when the fight starts, its own sounds, and a ground-team mission that uses the scouting photos.
+
 ### Still to come
 - Story missions per location (a short story, a cutscene, a boss), an automated takeoff in the intro, and a look-around in the cockpit during the briefing.
 - Recorded voice lines and music (the sound effects are code-made for now).
