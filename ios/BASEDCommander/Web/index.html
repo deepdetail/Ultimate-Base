@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BASED Commander</title>
-<meta name="based-build" content="55042fe-20261229">
+<meta name="based-build" content="35f5fcd-20261229">
 <meta name="theme-color" content="#14171B">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -587,6 +587,17 @@ img.crown{height:auto;max-height:110px;object-fit:contain;object-position:50% 10
 .indrop{display:flex;gap:10px;align-items:center;background:rgba(255,200,69,.1);border:1px solid rgba(255,200,69,.45);border-radius:12px;padding:8px 10px;margin:6px 0}
 .indrop .indart{width:60px;height:46px;flex:none;display:grid;place-items:center}.indrop .indart svg,.indrop .indart img{max-width:60px;max-height:46px}
 #inres>.btn{width:100%}
+/* J: the bad guys fight back. A hit flashes whoever took it (red on your squad, white on a bad guy) and shakes them; dazed fighters (the Commander, or anyone in Ninja Plate or better, at the end of their health) wobble with stars instead of going down */
+.inscene .inf.foe.hit img{filter:brightness(2.4) saturate(.2) drop-shadow(0 0 4px #fff)}
+.inscene .inf.me.hit .mini{filter:drop-shadow(0 0 5px #ff2a2a) brightness(1.15) sepia(.5) saturate(2.6) hue-rotate(-25deg)}
+.inscene .inf.hit{animation:inhit .18s linear}
+@keyframes inhit{25%{margin-left:-3px}50%{margin-left:3px}75%{margin-left:-2px}}
+.inscene .inf.me.rdz .mini{transform:rotate(-14deg) scale(1.1)}
+.inscene .inf.me.rdz::after{content:"\2726 \2726";position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:11px;color:#ffc845;animation:indz .6s ease-in-out infinite alternate}
+@keyframes indz{from{margin-left:-4px}to{margin-left:4px}}
+.inscene .inf.foe.rko{opacity:.35;filter:grayscale(1)}
+#infx{z-index:5}
+.inscene .inf.foe.flee img{transform:none}
 .indrop .grow{display:flex;flex-direction:column;font-size:12px;line-height:1.3;min-width:0}.indrop .grow>b{font-size:15px}.indrop .who{color:var(--ok);font-weight:700}
 .raid .rveh{bottom:4px;width:70px}.raid .rveh svg{width:70px;height:30px}.raid .rko{opacity:.35;filter:grayscale(1)}.raid .rko::after{content:"\2726 \2726";position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:11px;color:#ffc845}
 .thp{position:absolute;width:30px;height:4px;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden;z-index:6;pointer-events:none}.thp i{display:block;height:100%;width:100%;background:#5BE36B}
@@ -3659,9 +3670,8 @@ function resolveExp(){
 // The squad goes in. Three rooms full of bad guys: tap one to send the squad in, and a cleared room drops prize money. The
 // Armory gives the squad more firepower for the rest of the base and the Med Bay patches them up, so the order you pick
 // matters a little. Clear all three and the Commander's Office opens, with the toughest bad guy. Lose a room fight and the
-// squad pulls out with what it found, and the raid win outside still counts. Like the raid outside, a fight's result is
-// rolled when it starts (the win chance on each room is the real one) and the animation plays it out. Health carries from
-// room to room. The numbers are a first guess: a room's strength is a share (f) of the base's power, its prize a share of
+// squad pulls out with what it found, and the raid win outside still counts. Every fight is a real two-sided battle (J's
+// follow-up, see inSim below). Health carries from room to room. The numbers are a first guess: a room's strength is a share (f) of the base's power, its prize a share of
 // the base's loot.
 const IN_ROOMS=[
     {t:'barracks',name:'Barracks',f:.5,loot:.15,n:[3,4]},
@@ -3686,7 +3696,79 @@ function inWho(r){const c={},o=[];r.foes.forEach(f=>{if(f.boss) return;if(!c[f.k
 const inSquad=()=>{const I=S.inside;return I?I.squad.map(id=>S.crew.find(c=>c.id===id)).filter(Boolean):[]};
 // the squad's fighting power inside: a hurt soldier fights at half to full strength, a knocked out one not at all
 const inPow=()=>{const I=S.inside;if(!I) return 0;return inSquad().reduce((a,c)=>{const h=I.hp[c.id]||0;return a+(h>0?memberPow(c)*(.5+.5*h/100):0)},0)*(I.fire||1)};
-const inChance=r=>clamp(1/(1+Math.exp(-4*(inPow()/Math.max(1,r.R)-1))),.03,.99);
+// J (December 29): the bad guys fight back. Every room fight, the Commander's Office too, is a real two-sided battle. The bad
+// guys strike first, the moment the squad walks in: monsters charge across the room to bite and claw (the T. rex stomps, the
+// dragon breathes fire) and armed bad guys and bosses step out and shoot. The squad shoots back at whoever is closest. Each
+// side's damage comes from its strength (the squad's power against the room's), and the bad guys' health is shared out by
+// how tough each kind is (the boss gets the most). The squad pulls out once half of them are down; the last one standing
+// always gets out, and the Commander and anyone in Ninja Plate or better never get knocked out (they get dazed instead).
+// The battle is worked out when the squad goes in, then shown exactly as it happened; the win chance is the same battle
+// run IN_MCN times.
+// the battle's numbers, tuned with r11/sim.js and odds.js so a room's win chance at each strength matches the old rolled result
+// (about even when the squad's power equals the room's, about 88% at one and a half times) and whole raids clear about as often
+// as before. IN_DS/IN_DF: each side's hitting power; IN_H: the bad guys' total health; IN_G: how sharply strength matters;
+// IN_LUCK: how much one fight can swing; IN_MCN: battles run to work out the win chance shown on a room.
+let IN_DS=34,IN_DF=56,IN_H=210,IN_SQ=1,IN_HS=0,IN_G=3,IN_LUCK=1,IN_MCN=120;let IN_TMAX=18;const IN_DT=.05;
+// a small seeded random source, so the win chance on a room is the same number every time you look at it
+const inRng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+const inKind=k=>k==='dragon'?'breath':EDEF[k]&&EDEF[k].wp?'gun':'melee';
+function inSim(r,sq,rec,rn){rn=rn||Math.random;const pk=a=>a[Math.floor(rn()*a.length)];
+  const I=S.inside,R=Math.max(1,r.R),fire=I.fire||1,ev=rec?[]:null;
+  // luck: some fights your squad's aim is hot, some it isn't, which gives the same spread of wins and losses the old win chance had
+  const luck=Math.exp(IN_LUCK*clamp(Math.sqrt(-2*Math.log(1-rn()))*Math.cos(6.2832*rn()),-2.2,2.2));
+  const P=Math.max(1,sq.reduce((a,c)=>a+memberPow(c),0)),X=Math.pow(P*fire/R,IN_G);
+  const me=sq.map((c,i)=>{const W=WEAPONS[curGear(c,'weapon')]||WEAPONS.none;
+    return {x:.3-i*.1,hp:I.hp[c.id]||0,h0:I.hp[c.id]||0,dps:IN_DS*luck*X*memberPow(c)/P,iv:.9/(W.spd||1),cd:1+rn()*.5,safe:inSafe(c),down:false,dz:false}});
+  const wd=f=>(EDEF[f.k].dmg||4)*(f.boss?2.6:1),wh=f=>Math.pow(EDEF[f.k].hp||20,.6)*(f.boss?3:1),
+    sd=r.foes.reduce((a,f)=>a+wd(f),0),sh=r.foes.reduce((a,f)=>a+wh(f),0);
+  const fo=r.foes.map((f,j)=>{const kd=inKind(f.k),x=IN_X(r,f,j),h=IN_H*wh(f)/sh;
+    return {kd,x,x0:x,hp:h,hp0:h,dps:IN_DF*wd(f)/sd,iv:kd==='melee'?.8:kd==='breath'?1.3:1.05,cd:.4+rn()*.5,spd:.14+(EDEF[f.k].speed||30)/360,
+      reach:inReach(f,j),down:false,tg:-1,mv:false,kf:rec?[[0,x]]:null,stomp:f.k==='trex'}});
+  // the bad guys' hitting power follows the room's total health left, so a gang of small bad guys plays as strong as one big one
+  // with the same number, and every bad guy your squad takes down or wears down makes the room hit back softer. (IN_HS can also
+  // slow a hurt squad member's shooting; it's off, which keeps whole raids about as winnable as before.)
+  const n=me.length,need=Math.max(1,Math.ceil(n/2)),ok=u=>!u.down&&!u.dz;
+  let t=0,win=null,M=me.filter(ok),na=fo.length,fh=fo.reduce((a,u)=>a+u.hp,0),fd=fo.reduce((a,u)=>a+u.dps,0),fpw=1,tf=-1;
+  const near=()=>{tf=-1;for(let j=0;j<fo.length;j++) if(!fo[j].down&&(tf<0||fo[j].x<fo[tf].x)) tf=j};
+  const mov=(u,nx)=>{if(u.kf&&!u.mv){u.kf.push([t-IN_DT,u.x]);u.mv=true}u.x=nx};
+  const halt=u=>{if(u.kf&&u.mv){u.kf.push([t,u.x]);u.mv=false}};
+  const hitMe=(u,j,d,k)=>{const v=me[j],was=ok(v),hb=v.hp;v.hp-=d;
+    if(v.hp<=0){if(v.safe||M.length<=1){v.hp=1;v.dz=true}else{v.hp=0;v.down=true}}
+    if(was&&!ok(v)) M=me.filter(ok);
+    if(ev){ev.push({t,a:'f',i:fo.indexOf(u),j,d:Math.min(d,hb),h:v.hp,k});if(was&&v.down) ev.push({t,dn:'m',j});else if(was&&v.dz) ev.push({t,dz:1,j})}};
+  const hitFo=(u,j,d)=>{const v=fo[j],was=!v.down,h=v.hp;v.hp-=d;if(v.hp<=0){v.hp=0;v.down=true;halt(v);na--;fd-=v.dps}fh-=h-v.hp;
+    if(ev){ev.push({t,a:'m',i:me.indexOf(u),j,d:Math.min(d,h),h:v.hp});if(was&&v.down) ev.push({t,dn:'f',j})}};
+  while(t<IN_TMAX){
+    if(!na){win=true;break}
+    if(n-M.length>=need||!M.length){win=false;break}
+    t+=IN_DT;fpw=fd>1e-9?(1-IN_SQ+IN_SQ*fh/IN_H)*IN_DF/fd:0;
+    for(const u of fo){if(u.down) continue;if(!M.length) break;
+      if(u.kd==='gun'){// step out of the dark, then shoot at anyone standing
+        if(u.x>u.x0-.05) mov(u,Math.max(u.x0-.05,u.x-.1*IN_DT));else halt(u);
+        u.cd-=IN_DT;if(u.cd<=0){u.cd=u.iv*(.8+.4*rn());hitMe(u,me.indexOf(pk(M)),fpw*u.dps*u.iv*(.75+.5*rn()),'gun')}
+        continue}
+      // monsters (and the dragon) go for the squad member in front, run at them, then bite, claw, stomp or breathe fire
+      let tg=me[u.tg];if(!tg||!ok(tg)){tg=M.reduce((a,b)=>b.x>a.x?b:a);u.tg=me.indexOf(tg)}
+      const gx=tg.x+u.reach;
+      if(u.x>gx+1e-3){mov(u,Math.max(gx,u.x-u.spd*IN_DT));u.cd=Math.max(u.cd,.15);continue}
+      halt(u);u.cd-=IN_DT;if(u.cd<=0){u.cd=u.iv*(.8+.4*rn());hitMe(u,u.tg,fpw*u.dps*u.iv*(.75+.5*rn()),u.kd==='breath'?'fire':u.stomp?'stomp':'bite')}}
+    near();
+    for(const u of me){if(!ok(u)) continue;if(tf<0) break;
+      u.cd-=IN_DT;if(u.cd>0) continue;u.cd=u.iv*(.8+.4*rn());
+      hitFo(u,tf,u.dps*(1-IN_HS+IN_HS*clamp(u.hp/100,0,1))*u.iv*(.75+.5*rn()));if(fo[tf].down) near()}
+  }
+  if(win===null){// a long standoff: whoever has more fight left takes the room, and if that's your squad the last bad guys run for it
+    win=me.reduce((a,u)=>a+(ok(u)?u.hp:0),0)/Math.max(1,me.reduce((a,u)=>a+u.h0,0))>=fo.reduce((a,u)=>a+u.hp,0)/IN_H;if(win&&ev) ev.push({t,flee:1})}
+  fo.forEach(halt);if(ev&&!win) ev.push({t,ret:1});
+  return {win,T:t,ev,hp1:me.map(u=>u.down?0:Math.max(1,Math.round(u.hp))),fo0:fo.map(u=>u.hp0),kf:fo.map(u=>u.kf)}}
+// the win chance: the same battle, run IN_MCN times with the squad as it is now
+let inCC={};
+// the squad's line, front first: the strongest leads (monsters go for whoever is in front), but anyone badly hurt drops to the back
+const inLine=()=>{const I=S.inside;return inSquad().filter(c=>I.hp[c.id]>0).sort((a,b)=>(I.hp[b.id]>=30)-(I.hp[a.id]>=30)||memberPow(b)-memberPow(a))};
+const inChance=r=>{const I=S.inside;if(!I||!IN_MCN) return .5;const sq=inLine();if(!sq.length) return 0;
+  const key=[r.t,r.R,r.foes.map(f=>f.k+(f.boss?'*':'')).join(','),I.fire||1,...sq.map(c=>c.id+':'+I.hp[c.id]+':'+Math.round(memberPow(c)*10)+':'+(inSafe(c)?1:0))].join('|');if(inCC[key]!==undefined) return inCC[key];
+  const rn=inRng(7919);let w=0;for(let k=0;k<IN_MCN;k++) if(inSim(r,sq,false,rn).win) w++;
+  if(Object.keys(inCC).length>64) inCC={};return inCC[key]=clamp(w/IN_MCN,.01,.99)};
 const inOpen=()=>S.inside.rooms.every(r=>r.boss||r.done);
 const inMini=c=>`<span class="mini">${personHTML(Object.assign({},c,{_aim:1})).replace(/ data-cid="[^"]*"/g,'')}</span>`;
 // Phoenix (December 29): anyone knocked out when the squad loses a room fight is left behind, out cold on the floor with
@@ -3761,16 +3843,11 @@ function openInside(){const I=S.inside;if(!I) return;const b=findBase(I.base);if
   I.nag=true;openSheet('Inside the '+esc(b.name),insideHTML())}
 // send the squad into room i: roll the fight, save the result, then play it out
 function inFight(i){const I=S.inside;if(!I) return;const r=I.rooms[i];if(!r||r.done||(r.boss&&!inOpen())) return;
-  const b=findBase(I.base),sq=inSquad(),alive=sq.filter(c=>I.hp[c.id]>0);if(!b||!alive.length){insideEnd();closeSheet();return}
+  const b=findBase(I.base),sq=inSquad(),alive=inLine();if(!b||!alive.length){insideEnd();closeSheet();return}
   r.seen=true;
-  const P=inPow(),ch=inChance(r),win=Math.random()<ch,hp0=Object.assign({},I.hp),q=r.R/Math.max(1,P);
-  if(win){// the closer the fight, the more it hurts; someone always walks out of a won fight
-    const L=300*clamp(.1+.5*q*q,.06,.8),w=alive.map(()=>Math.random()+.3),tw=w.reduce((a,x)=>a+x,0);
-    alive.forEach((c,j)=>{I.hp[c.id]=Math.max(0,Math.round(I.hp[c.id]-L*w[j]/tw))});
-    if(!alive.some(c=>I.hp[c.id]>0)){const best=[...alive].sort((x,y)=>memberPow(y)-memberPow(x))[0];I.hp[best.id]=10}}
-  else{// a lost fight: about half the squad goes down (never the Commander or anyone in Ninja Plate or better), and the rest get out
-    const o=[...alive].sort(()=>Math.random()-.5).sort((x,y)=>inSafe(x)-inSafe(y)),down=Math.min(alive.length-1,Math.max(1,Math.round(alive.length/2)));
-    o.forEach((c,j)=>{I.hp[c.id]=j<down&&!inSafe(c)?0:Math.max(5,Math.round(I.hp[c.id]*rnd(.3,.6)))})}
+  // the battle: worked out now (so a reload can't change it), then shown blow by blow
+  const ch=inChance(r),sim=inSim(r,alive,true),win=sim.win,hp0=Object.assign({},I.hp);
+  alive.forEach((c,j)=>{I.hp[c.id]=sim.hp1[j]});
   const hp1=Object.assign({},I.hp),cmd=r.foes.find(f=>f.boss);let fx='',res;
   if(win){r.done=true;S.res.credits+=r.prize;I.got+=r.prize;S.xp+=r.boss?60:15;sq.forEach(c=>c.xp=(c.xp||0)+(r.boss?60:20));
     if(r.fx==='fire'){I.fire=+((I.fire||1)*IN_FIRE).toFixed(3);fx='Your squad grabbed their spare guns: +25% firepower for the rest of this base.'}
@@ -3790,7 +3867,7 @@ function inFight(i){const I=S.inside;if(!I) return;const r=I.rooms[i];if(!r||r.d
     insideEnd()}
   save();
   openSheet((r.boss?'Boss fight: ':'')+esc(r.name),`<div class="muted" style="font-size:12px">${esc(b.name)} · ${esc(inWho(r))} · ${Math.round(ch*100)}% win</div>${inSceneHTML(r,alive)}<button class="btn" id="inskip">SKIP</button><div id="inres" hidden>${res}</div>`);
-  playRoom(r,alive,hp0,hp1,win,()=>{const x=$('#inres'),k=$('#inskip');if(x) x.hidden=false;if(k) k.hidden=true;if(x) x.scrollIntoView({block:'nearest'})});
+  playRoom(r,alive,sim,hp0,()=>{const x=$('#inres'),k=$('#inskip');if(x) x.hidden=false;if(k) k.hidden=true;if(x) x.scrollIntoView({block:'nearest'})});
   renderWorldSoon()}
 // the fight, close up: the room's own art behind, the squad walking in from the left, the bad guys (the boss biggest) on the right.
 // The backdrop is one wide room: the room's art twice, side by side, under a single set of walls and lights, so there's no seam.
@@ -3798,34 +3875,74 @@ const IN_WIDE='<path d="M0 0 H240 L229 7 H11Z" fill="rgba(0,0,0,.38)"/><path d="
   +'<path d="M11 7 H229 M11 7 V80 M229 7 V80" stroke="rgba(255,255,255,.14)" stroke-width=".8" fill="none"/><path d="M46 7 L74 7 L102 80 L18 80Z" fill="url(#rlc)"/><path d="M166 7 L194 7 L222 80 L138 80Z" fill="url(#rlc)"/>'
   +'<rect x="11" y="77.5" width="218" height="3" fill="rgba(0,0,0,.22)"/><path d="M28 80 L212 80 L224 98 L16 98Z" fill="url(#rfl)"/><rect x="50" y="3.2" width="20" height="2.4" rx="1.2" fill="#fff6dc"/><rect x="170" y="3.2" width="20" height="2.4" rx="1.2" fill="#fff6dc"/>';
 const inDecor=t=>{const base=DECOR[t]||'';return `<svg class="decor" viewBox="0 0 240 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${ROOM_DEFS}${base}<g transform="translate(120 0)">${base}</g>${LVL_UP(3)}${IN_WIDE}</svg>`};
-const IN_X=(r,f,i)=>f.boss?.8:r.boss?.56+i*.1:.56+i*(.32/Math.max(1,r.foes.length-1));
+// where the bad guys stand when the lights come on: monsters near the middle (big ones further back, so they have room to charge),
+// armed bad guys behind them, the boss at the back. Distances are worked out on a phone-size room (IN_NW pixels wide), so the
+// battle and its win chance are the same on every screen.
+const IN_NW=380,inHW=f=>{const e=EDEF[f.k],sp=ESPR[f.k];return e&&sp?e.h*(f.boss?1.6:.9)*sp.w/sp.h/2:20};
+const inReach=(f,j)=>(inHW(f)+(inKind(f.k)==='breath'?60:8))/IN_NW+.03*(j%3);
+const IN_X=(r,f,i)=>{if(f.boss) return .8;const ml=inKind(f.k)!=='gun',same=r.foes.filter(g=>!g.boss&&(inKind(g.k)!=='gun')===ml),k=same.indexOf(f);
+  return ml?Math.min(.86,Math.max(.47+k*.07,.4+inReach(f,i))):(r.boss?.6:.66)+k*.08};
 function inSceneHTML(r,sq){
   return `<div class="raid inscene" id="inscene">${inDecor(r.t)}<canvas id="infx"></canvas>
-    ${r.foes.map((f,i)=>`<div class="inf foe${f.boss?' boss':''}" data-i="${i}" style="left:${(IN_X(r,f,i)*100).toFixed(1)}%;z-index:${f.boss?3:EDEF[f.k].h>60?1:2}">${f.boss?'<span class="incrown">👑</span>':''}<i class="hpb"><b></b></i><img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?1.6:.9))}px" alt=""></div>`).join('')}
-    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${10+i*10}%"><i class="hpb"><b></b></i>${inMini(c)}${inXE}</div>`).join('')}<i class="inlights"></i></div>`}
-function playRoom(r,sq,hp0,hp1,win,done){const box=$('#inscene');if(!box){done();return}const cv=$('#infx'),W=box.clientWidth,H=box.clientHeight;cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const me=[...box.querySelectorAll('.inf.me')],fo=[...box.querySelectorAll('.inf.foe')],n=fo.length,T=win?3.4+2.4*Math.random():4.4,koF=[],endF=[],koM=[];
-  // when each bad guy goes down (the boss last), and when each squad member who ends at zero health goes down
-  const ord=fo.map((_,i)=>i).sort((a,b)=>(r.foes[a].boss?1:0)-(r.foes[b].boss?1:0)||Math.random()-.5);
-  ord.forEach((i,j)=>{if(win){koF[i]=1.3+(j+1)*(T-1.3)/n;endF[i]=0}else if(j<Math.floor(n/3)){koF[i]=1.6+Math.random()*(T-2);endF[i]=0}else endF[i]=rnd(.35,.8)});
-  sq.forEach((c,i)=>{if(!(hp1[c.id]>0)) koM[i]=1.6+Math.random()*(T-1.9)});
-  let t=0,last=performance.now(),tr=[],stop=false;
-  const fin=()=>{if(stop) return;stop=true;done()};
+    ${r.foes.map((f,i)=>`<div class="inf foe${f.boss?' boss':''}" data-i="${i}" style="left:${(IN_X(r,f,i)*100).toFixed(1)}%;z-index:${inKind(f.k)==='gun'&&!f.boss?4:f.boss?3:EDEF[f.k].h>60?1:2}">${f.boss?'<span class="incrown">👑</span>':''}<i class="hpb"><b></b></i><img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?1.6:.9))}px" alt=""></div>`).join('')}
+    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${30-i*10}%"><i class="hpb"><b></b></i>${inMini(c)}${inXE}</div>`).join('')}<i class="inlights"></i></div>`}
+// the fight, blow by blow: exactly the battle inSim worked out. The squad walks in and the bad guys go first: monsters charge
+// across the room to bite and claw (the T. rex stomps, the dragon breathes fire), and armed bad guys and the boss step up and
+// shoot. Every hit shows: a flash, a damage number and the health bar dropping. Lose, and whoever is still up runs for the door.
+const IN_T0=.7;
+function playRoom(r,sq,sim,hp0,done){const box=$('#inscene');if(!box){done();return}const cv=$('#infx'),W=box.clientWidth,H=box.clientHeight;cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const me=[...box.querySelectorAll('.inf.me')],fo=[...box.querySelectorAll('.inf.foe')],ev=sim.ev,PB=Math.max(1,sim.T/7),END=sim.T+(sim.win?1:1.7)*PB;
+  const adj=r.foes.map((f,j)=>inKind(f.k)==='gun'?0:(inReach(f,j)*IN_NW)*(W/IN_NW-1));
+  const sm=me.map((el,i)=>({h:hp0[sq[i].id]||0,down:false,dz:false,hit:-9})),sf=fo.map((el,j)=>({h:sim.fo0[j],h0:sim.fo0[j],down:false,hit:-9,lg:-9}));
+  let a=0,s=0,last=performance.now(),q=0,fx=[],stop=false,ret=null,fl=null,shk=-9;
+  const fin=()=>{if(stop) return;stop=true;box.style.transform='';done()};
+  const kfx=j=>{const k=sim.kf[j];if(!k||!k.length) return IN_X(r,r.foes[j],j);if(s<=k[0][0]) return k[0][1];
+    for(let n=1;n<k.length;n++) if(s<=k[n][0]){const [t0,x0]=k[n-1],[t1,x1]=k[n];return t1>t0?x0+(x1-x0)*(s-t0)/(t1-t0):x1}
+    return k[k.length-1][1]};
   const bar=(el,f,c)=>{const b=el.querySelector('.hpb b');b.style.width=Math.round(clamp(f,0,1)*100)+'%';b.style.background=c||(f>.6?'var(--ok)':f>.25?'var(--warn)':'var(--bad)')};
+  const pt=(el,fx_,fy)=>{const br=box.getBoundingClientRect(),e=el.querySelector('img,.mini')||el,q_=e.getBoundingClientRect();return {x:q_.left-br.left+q_.width*fx_,y:q_.top-br.top+q_.height*fy}};
+  const num=(p,d,col,big,key)=>{const n=fx.filter(x=>x.k==='num'&&x.key===key&&a-x.t0<.4).length;
+    fx.push({k:'num',key,x:p.x+rnd(-5,5),y:p.y+8-n*13,txt:'-'+Math.max(1,Math.round(d)),col,big,t0:a,life:.85})};
+  function apply(e,quiet){
+    if(e.a==='f'){const u=sm[e.j];u.h=Math.max(0,e.h);u.hit=a;if(quiet) return;const fe=fo[e.i],te=me[e.j],p2=pt(te,.5,.42);
+      if(e.k==='gun'){const p1=pt(fe,.22,.42);fx.push({k:'tr',a:p1,b:p2,c:'#ff5b4f',t0:a,life:.14},{k:'mz',x:p1.x,y:p1.y,t0:a,life:.09})}
+      else if(e.k==='fire'){fx.push({k:'fire',a:pt(fe,.12,.36),b:p2,t0:a,life:.5})}
+      else{sf[e.i].lg=a;fx.push({k:'claw',x:p2.x,y:p2.y,t0:a+.08,life:.38});if(e.k==='stomp'){shk=a;fx.push({k:'dust',x:p2.x,y:pt(te,.5,1).y,t0:a,life:.55})}}
+      num(p2,e.d,'#ff5b4f',true,'m'+e.j)}
+    else if(e.a==='m'){const u=sf[e.j];u.h=Math.max(0,e.h);u.hit=a;if(quiet) return;const p1=pt(me[e.i],.75,.42),p2=pt(fo[e.j],.42,.5);
+      fx.push({k:'tr',a:p1,b:p2,c:shooterStats(sq[e.i]).col,t0:a,life:.12},{k:'mz',x:p1.x,y:p1.y,t0:a,life:.08});num(p2,e.d,'#fff3c4',false,'f'+e.j)}
+    else if(e.dn==='m') sm[e.j].down=true;
+    else if(e.dz) sm[e.j].dz=true;
+    else if(e.dn==='f') sf[e.j].down=true;
+    else if(e.ret) ret=e.t;
+    else if(e.flee) fl=e.t}
   function paint(){
-    me.forEach((el,i)=>{const a=(hp0[sq[i].id]||0)/100,z=(hp1[sq[i].id]||0)/100,end=koM[i]!==undefined?koM[i]:T,down=koM[i]!==undefined&&t>=koM[i];
-      bar(el,a+(z-a)*clamp((t-.8)/Math.max(.1,end-.8),0,1));el.classList.toggle('rko',down);
-      const out=!win&&t>T&&!down?clamp((t-T)/1.1,0,1):0;el.style.left=(10+i*10-14*(1-clamp(t/.8,0,1))-out*45)+'%';el.classList.toggle('flip',out>0)});
-    fo.forEach((el,i)=>{const end=koF[i]!==undefined?koF[i]:T;bar(el,1+(endF[i]-1)*clamp((t-.8)/Math.max(.1,end-.8),0,1),r.foes[i].boss?'#ffc845':null);el.classList.toggle('rko',koF[i]!==undefined&&t>=koF[i])})}
-  $('#inskip').onclick=()=>{t=T+5;paint();g.clearRect(0,0,W,H);fin()};
-  function step(now){if(stop||!document.body.contains(box)) return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;paint();
-    if(t>.8&&t<T&&Math.random()<dt*10){const A=me.filter(el=>!el.classList.contains('rko')),D=fo.filter(el=>!el.classList.contains('rko'));
-      if(A.length&&D.length){const mine=Math.random()<.62,a=pick(A),d=pick(D),br=box.getBoundingClientRect(),ar=a.getBoundingClientRect(),dr=d.getBoundingClientRect();
-        const p1={x:ar.left-br.left+ar.width*.7,y:ar.top-br.top+ar.height*.5},p2={x:dr.left-br.left+dr.width*.4,y:dr.top-br.top+dr.height*.55};
-        tr.push(mine?{a:p1,b:p2,c:shooterStats(sq[+a.dataset.i]).col,t:.12}:{a:p2,b:p1,c:'#ff6b5e',t:.12})}}
-    g.clearRect(0,0,W,H);tr=tr.filter(x=>(x.t-=dt)>0);g.lineCap='round';
-    for(const x of tr){g.globalAlpha=clamp(x.t/.12,0,1);g.strokeStyle=x.c;g.lineWidth=2.4;g.beginPath();g.moveTo(x.a.x,x.a.y);g.lineTo(x.b.x,x.b.y);g.stroke();g.fillStyle='#fff3c4';g.beginPath();g.arc(x.a.x,x.a.y,2.6,0,7);g.fill()}
-    g.globalAlpha=1;if(t>T+(win?.9:1.4)) return fin();requestAnimationFrame(step)}
+    me.forEach((el,i)=>{const u=sm[i];bar(el,u.h/100);el.classList.toggle('rko',u.down);el.classList.toggle('rdz',u.dz&&!u.down);el.classList.toggle('hit',!u.down&&a-u.hit<.18);
+      const out=ret!==null&&!u.down?clamp((s-ret)/(1.2*PB),0,1):0;el.style.left=(30-i*10-14*(1-clamp(a/IN_T0,0,1))-out*48)+'%';el.classList.toggle('flip',out>0)});
+    fo.forEach((el,j)=>{const u=sf[j],lt=a-u.lg,off=lt>=0&&lt<.3?Math.sin(Math.PI*lt/.3)*16:0;
+      const run=fl!==null&&!u.down?clamp((s-fl)/PB,0,1):0;el.classList.toggle('flee',run>0);el.style.opacity=run?String(1-run):'';
+      el.style.left=`calc(${(kfx(j)*100+run*45).toFixed(2)}% - ${(off+adj[j]).toFixed(1)}px)`;bar(el,u.h/u.h0,r.foes[j].boss?'#ffc845':null);
+      el.classList.toggle('rko',u.down);el.classList.toggle('hit',!u.down&&a-u.hit<.12)});
+    box.style.transform=a-shk<.32?`translate(${rnd(-3,3).toFixed(1)}px,${rnd(-2,2).toFixed(1)}px)`:''}
+  function draw(){g.clearRect(0,0,W,H);fx=fx.filter(x=>a<x.t0+x.life);g.lineCap='round';
+    for(const x of fx){const u=(a-x.t0)/x.life;if(u<0) continue;const al=clamp(1-u,0,1);
+      if(x.k==='tr'){g.globalAlpha=al;g.strokeStyle=x.c;g.lineWidth=2.6;g.beginPath();g.moveTo(x.a.x,x.a.y);g.lineTo(x.b.x,x.b.y);g.stroke()}
+      else if(x.k==='mz'){g.globalAlpha=al;g.fillStyle='#fff3c4';g.beginPath();g.arc(x.x,x.y,3.4,0,7);g.fill()}
+      else if(x.k==='claw'){// three claw slashes across whoever got hit
+        const gr=clamp(u/.25,0,1);g.globalAlpha=clamp((1-u)*1.6,0,1);
+        for(let n=-1;n<=1;n++){const x0=x.x-9+n*6,y0=x.y-11,x1=x0+gr*13,y1=y0+gr*20;g.strokeStyle='#7a0b0b';g.lineWidth=4.2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+          g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}}
+      else if(x.k==='dust'){g.fillStyle='#b99a74';for(let n=0;n<6;n++){g.globalAlpha=al*.55;g.beginPath();g.arc(x.x+(n-2.5)*11*(.5+u),x.y-3-u*6-(n%2)*4,4+u*9,0,7);g.fill()}}
+      else if(x.k==='fire'){// a stream of dragon fire, growing out of its mouth
+        const gr=clamp(u/.2,0,1);for(let n=0;n<=12;n++){const f=n/12;if(f>gr) break;const px=x.a.x+(x.b.x-x.a.x)*f+rnd(-2,2),py=x.a.y+(x.b.y-x.a.y)*f+rnd(-3,3);
+          g.globalAlpha=al*(.55+.35*Math.random());g.fillStyle=f<.3?'#fff1a8':f<.65?'#ffb03b':'#ff5a1f';g.beginPath();g.arc(px,py,3+f*10,0,7);g.fill()}}
+      else if(x.k==='num'){g.globalAlpha=clamp((1-u)*2.2,0,1);g.font=`900 ${x.big?15:11}px -apple-system,BlinkMacSystemFont,sans-serif`;g.textAlign='center';
+        const y=x.y-u*20;g.lineWidth=3.2;g.strokeStyle='rgba(20,8,8,.85)';g.strokeText(x.txt,x.x,y);g.fillStyle=x.col;g.fillText(x.txt,x.x,y)}}
+    g.globalAlpha=1}
+  $('#inskip').onclick=()=>{while(q<ev.length) apply(ev[q++],true);a=99;s=END;fx=[];paint();g.clearRect(0,0,W,H);fin()};
+  function step(now){if(stop||!document.body.contains(box)) return;const dt=Math.min(.05,(now-last)/1000);last=now;a+=dt;s=Math.max(0,a-IN_T0)*PB;
+    while(q<ev.length&&ev[q].t<=s) apply(ev[q++],false);
+    paint();draw();if(s>=END) return fin();requestAnimationFrame(step)}
   paint();requestAnimationFrame(step)}
 // exterior guards stand outside by the turrets: one spot per turret built, plus one more every 10 base levels
 const isGuard=c=>c.post==='ext'&&!c.room;
