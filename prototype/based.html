@@ -551,6 +551,15 @@ img.crown{height:auto;max-height:110px;object-fit:contain;object-position:50% 10
 .inscene .inf .hpb{width:30px;margin:0 0 3px}.inscene .inf.boss .hpb{width:58px;height:6px}.inscene .inf .incrown{font-size:16px;line-height:1;margin-bottom:1px}
 .inscene .inf.foe img{transform:scaleX(-1);filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}.inscene .inf.boss img{filter:drop-shadow(0 0 6px #ffc845) drop-shadow(0 3px 2px rgba(0,0,0,.5))}
 .inscene .inf.me .mini{transform:scale(1.1);transform-origin:50% 100%}.inscene .inf.me.flip .mini{transform:scale(-1.1,1.1)}
+/* J: pitch black until your squad goes in (eyes in the dark), and the lights flick on when they do */
+.inroom.dark{background:radial-gradient(120% 90% at 50% 40%,#0b0d12,#020304);border-color:rgba(255,255,255,.1)}.inroom.dark.hq{border-color:rgba(255,200,69,.6)}
+.inroom .ineye{position:absolute;width:12px;height:5px;z-index:2;animation:inblink 4.6s infinite}
+.inroom .ineye::before,.inroom .ineye::after{content:"";position:absolute;top:0;width:4px;height:4px;border-radius:50%;background:#ffd84a;box-shadow:0 0 6px 2px rgba(255,200,60,.5)}
+.inroom .ineye::before{left:0}.inroom .ineye::after{right:0}.inroom .ineye.big{width:20px}
+.inroom .ineye.big::before,.inroom .ineye.big::after{width:6px;height:6px;background:#ff6a3d;box-shadow:0 0 9px 3px rgba(255,90,50,.6)}
+@keyframes inblink{0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.inscene .inlights{position:absolute;inset:0;z-index:6;background:#020304;pointer-events:none;animation:inlights 1.1s ease-out forwards}
+@keyframes inlights{0%,30%{opacity:1}38%{opacity:.3}45%{opacity:.92}58%{opacity:.12}66%{opacity:.55}100%{opacity:0}}
 .raid .rveh{bottom:4px;width:70px}.raid .rveh svg{width:70px;height:30px}.raid .rko{opacity:.35;filter:grayscale(1)}.raid .rko::after{content:"\2726 \2726";position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:11px;color:#ffc845}
 .thp{position:absolute;width:30px;height:4px;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden;z-index:6;pointer-events:none}.thp i{display:block;height:100%;width:100%;background:#5BE36B}
 .php{position:absolute;left:50%;top:-8px;width:22px;height:3px;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden}.php i{display:block;height:100%;width:100%;background:#7FF0F3}
@@ -3631,6 +3640,20 @@ const IN_ROOMS=[
     {t:'med',name:'Med Bay',f:.35,loot:.1,n:[2,2],fx:'heal'}],
   IN_BOSS={f:.75,loot:.4},IN_FIRE=1.25,IN_HEAL=50,IN_IC={barracks:'🎯',armory:'🛡️',med:'➕',hq:'👑'},
   IN_CMD={'Badlands Gang':{k:'raider',name:'Gang Boss'},'Clone Syndicate':{k:'clonebear',name:'Clone Commander'},'Raider Kings':{k:'merc',name:'Raider King'}};
+// J's follow-up (December 29): all kinds of bad guys inside, a different kind of bad guy AND a different monster in every room, and every
+// room pitch black until your squad goes in. The monsters get scarier at stronger bases; the strongest have a T. rex and a dragon.
+const IN_PEOPLE=['raider','thief','rogue','merc'],IN_BIG=['trex','dragon'],
+  IN_BEAST=E=>E>=200?['gator','clonebear','grizzly','blackbear','boar']:E>=60?['boar','blackbear','gator','clonebear','coyote','skunk']:['raven','coyote','skunk','boar'],
+  IN_NM={raider:['raider','raiders'],thief:['boy thief','boy thieves'],rogue:['girl thief','girl thieves'],merc:['merc','mercs'],coyote:['coyote','coyotes'],raven:['raven','ravens'],
+    skunk:['rabid skunk','rabid skunks'],boar:['feral boar','feral boars'],blackbear:['black bear','black bears'],gator:['glow gator','glow gators'],clonebear:['clone bear','clone bears'],
+    grizzly:['giant grizzly','giant grizzlies'],trex:['T. rex','T. rexes'],dragon:['dragon','dragons']};
+const inShuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const inLit=r=>!!(r.done||r.seen);
+// who's in a room, in words: "2 raiders and a glow gator", "the Gang Boss and a merc"
+function inWho(r){const c={},o=[];r.foes.forEach(f=>{if(f.boss) return;if(!c[f.k]){c[f.k]=0;o.push(f.k)}c[f.k]++});
+  const parts=o.map(k=>{const n=c[k],nm=IN_NM[k]||[k,k+'s'];return n>1?n+' '+nm[1]:(/^[aeiou]/i.test(nm[0])?'an ':'a ')+nm[0]});
+  const boss=r.foes.find(f=>f.boss);if(boss) parts.unshift('the '+boss.name);
+  return parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0]||''}
 const inSquad=()=>{const I=S.inside;return I?I.squad.map(id=>S.crew.find(c=>c.id===id)).filter(Boolean):[]};
 // the squad's fighting power inside: a hurt soldier fights at half to full strength, a knocked out one not at all
 const inPow=()=>{const I=S.inside;if(!I) return 0;return inSquad().reduce((a,c)=>{const h=I.hp[c.id]||0;return a+(h>0?memberPow(c)*(.5+.5*h/100):0)},0)*(I.fire||1)};
@@ -3641,10 +3664,17 @@ const inMini=c=>`<span class="mini">${personHTML(Object.assign({},c,{_aim:1})).r
 function insideMake(b,squad,E){if(S.inside) insideEnd();
   const roster=FAC_ROSTER[b.fac]||FAC_ROSTER['Badlands Gang'],cm=IN_CMD[b.fac]||IN_CMD['Badlands Gang'],mul=1+.03*level(),extra=E>=240?1:0,
     cash=f=>Math.max(500,Math.round(b.loot*f*mul/100)*100),guards=E>=240?2:E>=85?1:0;
-  const rooms=IN_ROOMS.map(r=>({t:r.t,name:r.name,fx:r.fx||'',R:Math.max(4,Math.round(r.f*E)),prize:cash(r.loot),
-    foes:Array.from({length:ri(r.n[0],r.n[1])+extra},()=>({k:pick(roster)})),done:false}));
+  // the gang's own kinds come first, then the rest; each room takes the next kind of bad guy and the next kind of monster
+  const fp=IN_PEOPLE.filter(k=>roster.includes(k)),people=[...inShuffle(fp),...inShuffle(IN_PEOPLE.filter(k=>!fp.includes(k)))],tier=IN_BEAST(E),
+    beasts=[...inShuffle(tier.filter(k=>roster.includes(k))),...inShuffle(tier.filter(k=>!roster.includes(k)))],big=E>=240?inShuffle(IN_BIG):[],bigRoom=ri(0,IN_ROOMS.length-1);
+  const rooms=inShuffle(IN_ROOMS.map((r,i)=>{const n=ri(r.n[0],r.n[1])+extra,np=Math.ceil(n/2),P=Array(np).fill(people[i]),B=Array(n-np).fill(beasts[i%beasts.length]);
+    if(big.length&&i===bigRoom&&B.length) B[B.length-1]=big[0];
+    const foes=[];for(let j=0;j<n;j++) foes.push({k:(j%2?B.shift():P.shift())||P.shift()||B.shift()});
+    return {t:r.t,name:r.name,fx:r.fx||'',R:Math.max(4,Math.round(r.f*E)),prize:cash(r.loot),foes,done:false}}));
+  // the office: the boss, with a guard (usually a kind not seen in the other rooms), and at the strongest bases its pet monster too
+  const gp=[...people].reverse().find(k=>k!==cm.k)||people[0],gk=[gp,big[1]||gp];
   rooms.push({t:'hq',name:"Commander's Office",boss:true,R:Math.max(6,Math.round(IN_BOSS.f*E)),prize:cash(IN_BOSS.loot),tech:Math.round(E/4),
-    foes:[...Array.from({length:guards},()=>({k:pick(roster)})),{k:cm.k,boss:true,name:E>=300?'Warlord':cm.name}],done:false});
+    foes:[...Array.from({length:guards},(_,j)=>({k:gk[j]})),{k:cm.k,boss:true,name:E>=300?'Warlord':cm.name}],done:false});
   S.inside={base:b.id,E,squad:squad.map(c=>c.id),hp:Object.fromEntries(squad.map(c=>[c.id,100])),fire:1,got:0,rooms,nag:true};
   squad.forEach(c=>c.away=true)}
 // the squad comes home: anyone knocked out inside needs time to heal, like after a lost raid
@@ -3653,12 +3683,17 @@ function insideEnd(){const I=S.inside;if(!I) return;inSquad().forEach(c=>{c.away
 function insideHTML(){const I=S.inside,sq=inSquad(),open=inOpen(),left=I.rooms.filter(r=>!r.boss&&!r.done).length,cmd=I.rooms.find(r=>r.boss).foes.find(f=>f.boss);
   const crew=sq.map(c=>{const h=I.hp[c.id]||0;return `<div class="insm${h>0?'':' ko'}">${inMini(c)}<span class="grow"><b>${esc(c.name)}</b><i class="hpb"><b style="width:${h}%;background:${h>60?'var(--ok)':h>25?'var(--warn)':'var(--bad)'}"></b></i><span>${h>0?h+' health':'KNOCKED OUT'}</span></span></div>`}).join('');
   const tile=(r,i)=>{const lock=r.boss&&!open,ch=Math.round(inChance(r)*100),col=ch>=70?'ok':ch>=40?'gold':'bad';
+    if(!inLit(r)){// pitch black: nothing to see until your squad goes in, just eyes in the dark
+      const ey=r.foes.slice(-4),eyes=ey.map((f,j)=>`<i class="ineye${f.boss?' big':''}" style="left:${14+Math.round(j*66/ey.length)+((i*7+j*5)%9)}%;top:${30+((i*29+j*41)%36)}%;animation-delay:${((i*7+j*3)%10)/4}s"></i>`).join('');
+      return `<button class="inroom room dark${r.boss?' hq':''}${lock?' lock':''}" data-act="iroom" data-i="${i}" ${lock?'disabled':''} aria-label="${r.boss?"Commander's Office":'Dark room'}">${eyes}
+        <span class="rh"><span class="rn">${r.boss?IN_IC.hq+" Commander's Office":'❔ Dark room'}</span></span>
+        <span class="intags">${lock?'<span class="tag">🔒 CLEAR 3 ROOMS</span>':'<span class="tag">🔦 SEND THE SQUAD</span>'}</span></button>`}
     const foes=r.done?'':r.foes.map(f=>`<img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?.9:.55))}px${f.boss?';filter:drop-shadow(0 0 4px #ffc845)':''}" alt="">`).join('');
     return `<button class="inroom room ${r.t}${r.done?' done':''}${lock?' lock':''}" data-act="iroom" data-i="${i}" ${r.done||lock?'disabled':''} aria-label="${esc(r.name)}">${inDecor(r.t)}<span class="shade"></span>
       <span class="rh"><span class="rn">${IN_IC[r.t]} ${esc(r.name)}</span></span><span class="infoes">${foes}</span>
       <span class="intags">${r.done?'<span class="tag ok">CLEARED</span>':lock?'<span class="tag">🔒 CLEAR 3 ROOMS</span>':`<span class="tag ${col}">${ch}% WIN</span><span class="tag gold">${money(r.prize)}</span>`}</span></button>`};
-  const tip=open?`The Commander's Office is open: the ${esc(cmd.name)} is waiting inside. Tap it to send your squad in.`
-    :`Tap a room to send your squad in. Clear ${left===3?'all three rooms':left+' more room'+(left>1?'s':'')} to open the Commander's Office. The Armory gives your squad more firepower, and the Med Bay patches them up.`;
+  const tip=open?`The Commander's Office is open. The boss is waiting in the dark: tap it to send your squad in.`
+    :`Every room is pitch black until your squad goes in. Tap one to send them in, and clear ${left===3?'all three':left+' more'} to open the Commander's Office. One room is the Armory (more firepower) and one is the Med Bay (it patches your squad up).`;
   return `<div class="muted" style="font-size:12px">${tip}</div><div class="insq">${crew}</div>${I.fire>1||I.got?`<div class="insq">${I.fire>1?`<span class="tag ok">FIREPOWER +${Math.round((I.fire-1)*100)}%</span>`:''}${I.got?`<span class="tag gold">LOOT FROM INSIDE ${money(I.got)}</span>`:''}</div>`:''}
     <div class="inmap">${I.rooms.map(tile).join('')}</div><button class="btn" data-act="ileave">LEAVE THE BASE${I.got?' · KEEP '+money(I.got):''}</button>`}
 function openInside(){const I=S.inside;if(!I) return;const b=findBase(I.base);if(!b||!inSquad().some(c=>I.hp[c.id]>0)){insideEnd();closeSheet();return}
@@ -3666,6 +3701,7 @@ function openInside(){const I=S.inside;if(!I) return;const b=findBase(I.base);if
 // send the squad into room i: roll the fight, save the result, then play it out
 function inFight(i){const I=S.inside;if(!I) return;const r=I.rooms[i];if(!r||r.done||(r.boss&&!inOpen())) return;
   const b=findBase(I.base),sq=inSquad(),alive=sq.filter(c=>I.hp[c.id]>0);if(!b||!alive.length){insideEnd();closeSheet();return}
+  r.seen=true;
   const P=inPow(),ch=inChance(r),win=Math.random()<ch,hp0=Object.assign({},I.hp),q=r.R/Math.max(1,P);
   if(win){// the closer the fight, the more it hurts; someone always walks out of a won fight
     const L=300*clamp(.1+.5*q*q,.06,.8),w=alive.map(()=>Math.random()+.3),tw=w.reduce((a,x)=>a+x,0);
@@ -3689,7 +3725,7 @@ function inFight(i){const I=S.inside;if(!I) return;const r=I.rooms[i];if(!r||r.d
     res=`${badge('dizzy')}<div class="label" style="text-align:center">YOUR SQUAD PULLED OUT</div><div class="muted" style="text-align:center">The bad guys held the ${esc(r.name)}. Your squad got out${got?` with ${money(got)} from inside`:''}, and the raid win still counts.${ko.length?` ${ko.join(' and ')} got knocked out and need${ko.length>1?'':'s'} time to heal.`:''}</div><button class="btn primary" data-close>OKAY</button>`;
     insideEnd()}
   save();
-  openSheet((r.boss?'Boss fight: ':'')+esc(r.name),`<div class="muted" style="font-size:12px">${esc(b.name)} · ${r.foes.length} bad guy${r.foes.length>1?'s':''} · ${Math.round(ch*100)}% win</div>${inSceneHTML(r,alive)}<button class="btn" id="inskip">SKIP</button><div id="inres" hidden>${res}</div>`);
+  openSheet((r.boss?'Boss fight: ':'')+esc(r.name),`<div class="muted" style="font-size:12px">${esc(b.name)} · ${esc(inWho(r))} · ${Math.round(ch*100)}% win</div>${inSceneHTML(r,alive)}<button class="btn" id="inskip">SKIP</button><div id="inres" hidden>${res}</div>`);
   playRoom(r,alive,hp0,hp1,win,()=>{const x=$('#inres'),k=$('#inskip');if(x) x.hidden=false;if(k) k.hidden=true;if(x) x.scrollIntoView({block:'nearest'})});
   renderWorldSoon()}
 // the fight, close up: the room's own art behind, the squad walking in from the left, the bad guys (the boss biggest) on the right.
@@ -3701,8 +3737,8 @@ const inDecor=t=>{const base=DECOR[t]||'';return `<svg class="decor" viewBox="0 
 const IN_X=(r,f,i)=>f.boss?.8:r.boss?.56+i*.1:.56+i*(.32/Math.max(1,r.foes.length-1));
 function inSceneHTML(r,sq){
   return `<div class="raid inscene" id="inscene">${inDecor(r.t)}<canvas id="infx"></canvas>
-    ${r.foes.map((f,i)=>`<div class="inf foe${f.boss?' boss':''}" data-i="${i}" style="left:${(IN_X(r,f,i)*100).toFixed(1)}%">${f.boss?'<span class="incrown">👑</span>':''}<i class="hpb"><b></b></i><img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?1.6:.9))}px" alt=""></div>`).join('')}
-    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${10+i*10}%"><i class="hpb"><b></b></i>${inMini(c)}</div>`).join('')}</div>`}
+    ${r.foes.map((f,i)=>`<div class="inf foe${f.boss?' boss':''}" data-i="${i}" style="left:${(IN_X(r,f,i)*100).toFixed(1)}%;z-index:${f.boss?3:EDEF[f.k].h>60?1:2}">${f.boss?'<span class="incrown">👑</span>':''}<i class="hpb"><b></b></i><img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?1.6:.9))}px" alt=""></div>`).join('')}
+    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${10+i*10}%"><i class="hpb"><b></b></i>${inMini(c)}</div>`).join('')}<i class="inlights"></i></div>`}
 function playRoom(r,sq,hp0,hp1,win,done){const box=$('#inscene');if(!box){done();return}const cv=$('#infx'),W=box.clientWidth,H=box.clientHeight;cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const me=[...box.querySelectorAll('.inf.me')],fo=[...box.querySelectorAll('.inf.foe')],n=fo.length,T=win?3.4+2.4*Math.random():4.4,koF=[],endF=[],koM=[];
   // when each bad guy goes down (the boss last), and when each squad member who ends at zero health goes down
