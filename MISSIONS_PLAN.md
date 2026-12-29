@@ -771,7 +771,28 @@ J asked on the call: "all types of different bad guys in the raid rooms ... diff
   - Going in: the fight starts in the dark and the lights flicker on as the squad walks in. After a win the room stays lit, with its real name and CLEARED.
   - An interior started before this update keeps its bad guys; its rooms that aren't cleared yet show dark.
 - **Balance:** with the rooms hidden and shuffled, the order is luck: at an even match 43 to 51 percent clear everything (300 runs each), and a lucky win against a much stronger base clears everything about 12 percent of the time.
-- **Held for J's own words:** Phoenix's ideas of a knocked-out squad lying with X eyes that you pay to get back (more for strong troops), and gear (armor, equipment or weapons) as the boss's reward. They came through the other session's note, not in J's attached words, so they aren't built yet.
+- Phoenix's two ideas from the same call (a knocked-out squad you pay to rescue, and gear from the boss) waited for J's OK; J approved them, see the next section.
+
+### Phoenix's two ideas (December 29, approved by J): rescue the knocked out, and the boss's gear
+J approved both: "When the squad loses a raid room fight, the knocked-out fighters lie on the ground with cartoon X eyes (unconscious, not dead), and J pays money to get them back. Rescue cost scales with the squad: a lot for very good, upgraded troops, not much for weak ones." And: "Beating the Commander's Office boss gives prize money plus extra armor, equipment or weapons."
+
+**Knocked out and left behind**
+- When the squad loses a room fight inside, about half of them go down: they fall flat on their backs with cartoon X eyes and dizzy stars, while the rest run out. The ones who went down stay behind, out cold (not hurt for good), until you pay to bring them home.
+- The rule the game already had for a lost base defense holds here too: the Commander and anyone in Ninja Plate or better armor never get knocked out, so they never get left behind (Ninja Plate's own description promises this).
+- **The rescue price grows with how good the fighter is:** about $400 plus 90 times their fighting power to the power 1.25, plus 15 percent of their weapon and armor's value (upgrade levels included), times 1.3 for Rare and 1.6 for Legendary, rounded to $100. It's set when they go down and stays the same until you pay. Examples: a new recruit about $1,600 to $2,000; a fighter with a Level 3 M4A1 and a Level 2 Kevlar Vest about $12,000 ($16,300 if Rare); a maxed-out Legendary with a Level 5 Gauss Rifle about $428,000 (but in Level 5 Nano armor they'd never go down).
+- **Where to pay:** right on the "YOUR SQUAD PULLED OUT" card (a RESCUE button for each one, or LATER), any time after in Battle Ready, ATTACK A BASE (a Left behind list at the top), and on their crew card (tag LEFT BEHIND). The crew list says "Left behind at the (base)". Rescued fighters come home and need a short rest, like anyone knocked out (faster with a Med Bay).
+- While they're left behind they don't work, guard or go on raids, and it survives a reload. Not enough money: the button says how much more you need.
+- **There's no free way back:** a fighter stays left behind until you pay. Flights always earn money, so it's never stuck for good, but J may want them to wake up and walk home on their own after a long while. Not built; say if wanted.
+- Odds check (300 runs each, starting squad): at an even match about 1.2 fighters get left behind per run, and the average rescue bill is about $3,800 against $56,000 to $89,000 of loot from inside. Against a much stronger base it's about 1.7 left behind and $5,600.
+
+**The boss's gear**
+- Beating the Commander's Office boss pays the prize money and the boss's own gear: a weapon (about 45 percent of the time), armor (35 percent) or an outfit (20 percent, the "equipment"). Stronger bases drop better gear: the two best items that cost up to $500 times the base's enemy power.
+  - First camps (power 18): a Katana or an M17 Pistol, a Kevlar or Padded Vest, a Lab Coat or Flight Jacket.
+  - Power 40 to 85: an M24 Sniper Rifle, Katana or M4A1 Carbine, Ninja Plate or a Kevlar Vest, Tactical Gear or a Flight Jacket.
+  - Power 160 to 240: an M249 SAW or Directed-Energy Rifle, Power Armor or Ninja Plate, Tactical Gear or the Billionaire Suit.
+  - The Warlord Citadel (320): a Directed-Energy Rifle or Plasma Projector, Power Armor or a Nano Suit, Tactical Gear or the Billionaire Suit.
+- It goes to the squad member it helps most, who puts it on right away; their old weapon or armor goes on the Armory rack, or sells for its trade-in value (half price, more if it was upgraded) if there's no Armory or the rack is full. An old outfit is just swapped out, like in the store. If nobody in the squad needs it, it goes on the rack, or sells. The BASE CLEARED card shows the gear's picture, what it does and who got it.
+- Boss gear skips the store's level and tech requirements: it's a prize.
 
 ### Pet pictures (December 29): not in yet
 - J asked whether the ChatGPT pet pictures made it in. They haven't: the pet store still shows emoji, with "Placeholder pictures for now".
