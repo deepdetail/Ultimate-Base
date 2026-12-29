@@ -738,6 +738,34 @@ Asked for on a voice call, as a first pass:
 - Rough edges: in the other flying modes the come-around is all yours (the game only warns). The defenders are built from simple blocks like the rest of the game, and the guards don't dodge.
 - Maybe: a short camera swing to the defender when the fight starts, its own sounds, and a ground-team mission that uses the scouting photos.
 
+## Round 11 (December 29), J and Phoenix: going inside the enemy base after a won raid
+Asked for on a voice call, Fallout Shelter style: after you win the raid on an enemy base's outside, you go into that base. Every room has bad guys. Tap a room to send your troops there, and clearing a room drops prize money. Clear every room, and the last one is the commander's office with the toughest boss ("the best bad guy"). The first pass was approved as: three rooms plus the commander's office, the squad pulls out if it loses a room fight, and the outside raid win still counts.
+
+- **The way in:** win a raid (Battle Ready, then ATTACK A BASE) and the result screen now has ENTER THE BASE and LATER. The outside loot, tech and squad XP are paid as before.
+- **Inside the base:** a cutaway of the enemy base, drawn like your own rooms but in a darker, redder light: the Barracks, the Armory, the Med Bay and the Commander's Office, in a two by two grid.
+  - Each room shows its bad guys (from that gang: the Badlands Gang has raiders, thieves, rogues and coyotes; the Clone Syndicate has clone bears, rogues and mercs; the Raider Kings have mercs, raiders, gators and black bears), the real odds (% WIN, green, gold or red) and its prize money.
+  - Your squad (the three who won the raid) sits above the grid with health bars, plus tags for the firepower bonus and the loot taken from inside so far.
+- **A room fight:** tap a room and the fight plays in that room: one long room in its own art, your squad walking in from the left, the bad guys on the right, tracers both ways, health bars dropping and knocked-out fighters going gray. SKIP jumps to the end. Like the raid outside, the result is rolled when you tap, at the odds shown.
+  - The closer the fight, the more health the squad loses. Someone always walks out of a won fight.
+  - **The Armory:** +25 percent firepower for the rest of this base. **The Med Bay:** +50 health each, and anyone knocked out is back up. So the order matters: Armory first and Med Bay last before the office is the smart way.
+- **The Commander's Office:** locked (CLEAR 3 ROOMS) until the other three are clear. The boss is bigger, glows gold and wears a crown: the Gang Boss for the Badlands Gang, the Clone Commander (a clone bear) for the Clone Syndicate, the Raider King for the Raider Kings, and a Warlord at the strongest bases. One guard joins it at stronger bases (enemy power 85 and up), and two at the strongest (240 and up), where every other room also gets one more bad guy. Beating it pays the biggest prize, tech and 60 squad XP: BASE CLEARED!
+- **Prize money:** the four rooms together pay three quarters of the base's loot again (Barracks 15 percent, Armory and Med Bay 10 percent each, the office 40 percent, with the same level bonus as the raid). At the Badlands Gang Outpost that's $7,400, $4,900, $4,900 and $19,600, so $36,800 on top of about $52,000 from outside.
+- **Losing a room fight:** YOUR SQUAD PULLED OUT. About half the squad gets knocked out (they heal like any knocked-out crew), the money from cleared rooms is kept, and the raid win still counts.
+- **Coming and going:**
+  - LEAVE THE BASE (under the grid, or in Battle Ready) keeps the loot so far, and the raid win still counts.
+  - The squad stays inside until you finish or leave, even if you close the game. Closing the inside view gives a reminder: "Your squad is waiting inside the ... Open Battle Ready, then ATTACK A BASE, to go back in." There, GO BACK IN or LEAVE THE BASE.
+  - No new raid while the squad is inside. While inside they're away from their rooms and guard posts, the same as on a raid trip.
+- **Balance, measured in the real game code** (300 runs each, the starting squad of three):
+  - An easy base (99 percent outside): 97 percent clear every room.
+  - An even match (48 percent outside): 44 percent clear everything going room by room in order, 54 percent with the Armory first, 38 percent with the Med Bay first. About three rooms of four on average.
+  - A lucky outside win against a much stronger base (29 percent outside): 4 to 16 percent clear everything, depending on the order; most clear one or two rooms and pull out with that loot.
+- **Tested in the headless browser** on a desktop screen, a phone held upright and a phone sideways: ENTER THE BASE, all four rooms with the Armory and Med Bay effects, the office unlocking, a boss win, a forced loss (pulled out, two knocked out, loot kept), LATER and closing with the reminder, GO BACK IN from Battle Ready, LEAVE THE BASE with the loot, a page reload in the middle, and new raids blocked while inside. No page errors.
+
+### Next for the base interior
+- **Open for J and Phoenix:** should you pick a different team for inside, or swap someone hurt out? More rooms at bigger bases (a vault, a hangar with a vehicle to steal, a cell with a prisoner to free as a recruit)? Should a loss inside cost more than getting knocked out? Should you control the fight (tap bad guys to target them) instead of watching it play out?
+- **Tuning after real play:** the dials are in one place (IN_ROOMS, IN_BOSS, IN_FIRE and IN_HEAL, right after the raid code).
+- Rough edges: the fight is a short show with the result already rolled, not a fight you steer. The squad can stay inside forever, so a forgetful player runs the base without their best three until they go back.
+
 ### Still to come
 - Story missions per location (a short story, a cutscene, a boss), an automated takeoff in the intro, and a look-around in the cockpit during the briefing.
 - Recorded voice lines and music (the sound effects are code-made for now).
