@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BASED Commander</title>
-<meta name="based-build" content="cb3018d-20261229">
+<meta name="based-build" content="55042fe-20261229">
 <meta name="theme-color" content="#14171B">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
@@ -569,6 +569,25 @@ img.crown{height:auto;max-height:110px;object-fit:contain;object-position:50% 10
 @keyframes inblink{0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 .inscene .inlights{position:absolute;inset:0;z-index:6;background:#020304;pointer-events:none;animation:inlights 1.1s ease-out forwards}
 @keyframes inlights{0%,30%{opacity:1}38%{opacity:.3}45%{opacity:.92}58%{opacity:.12}66%{opacity:.55}100%{opacity:0}}
+/* Phoenix: knocked out in a lost fight inside, they fall flat with cartoon X eyes and wait to be rescued; the boss drops gear */
+.inx{display:none;position:absolute;pointer-events:none;z-index:3}.inx svg{display:block;width:16px;height:7px}
+.inscene .inf.me .mini{transition:transform .35s ease-in}
+.inscene .inf.me.rko{opacity:1;filter:saturate(.85)}
+.inscene .inf.me.rko .mini{transform:translate(22px,-9px) rotate(-90deg) scale(1.1)}
+.inscene .inf.me.rko .hpb{visibility:hidden}
+.inscene .inf.me.rko .inx{display:block;left:calc(50% - 41px);bottom:6px}
+.inscene .inf.me.rko::after{left:calc(50% - 33px);top:auto;bottom:18px}
+.inko{position:relative;display:block;width:64px;height:30px;flex:none}
+.inko .mini{position:absolute;left:41px;top:-39px;transform:rotate(-90deg) scale(.85);transform-origin:50% 100%;margin:0}
+.inko .inx{display:block;left:1px;top:11px}
+.inko::after{content:"\2726 \2726";position:absolute;left:2px;top:0;font-size:9px;line-height:1;color:#ffc845}
+.inko.up .inx,.inko.up::after{display:none}.inko.up .mini{transform:scale(.55)}
+.inkorow{align-items:center}.inkorow .btn{flex:none;width:auto;margin:0;padding:8px 10px;font-size:11px;white-space:nowrap}
+.insm .inko{margin:0 -6px 0 -8px;transform:scale(.8);transform-origin:50% 100%}
+.indrop{display:flex;gap:10px;align-items:center;background:rgba(255,200,69,.1);border:1px solid rgba(255,200,69,.45);border-radius:12px;padding:8px 10px;margin:6px 0}
+.indrop .indart{width:60px;height:46px;flex:none;display:grid;place-items:center}.indrop .indart svg,.indrop .indart img{max-width:60px;max-height:46px}
+#inres>.btn{width:100%}
+.indrop .grow{display:flex;flex-direction:column;font-size:12px;line-height:1.3;min-width:0}.indrop .grow>b{font-size:15px}.indrop .who{color:var(--ok);font-weight:700}
 .raid .rveh{bottom:4px;width:70px}.raid .rveh svg{width:70px;height:30px}.raid .rko{opacity:.35;filter:grayscale(1)}.raid .rko::after{content:"\2726 \2726";position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:11px;color:#ffc845}
 .thp{position:absolute;width:30px;height:4px;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden;z-index:6;pointer-events:none}.thp i{display:block;height:100%;width:100%;background:#5BE36B}
 .php{position:absolute;left:50%;top:-8px;width:22px;height:3px;transform:translateX(-50%);background:rgba(0,0,0,.55);border-radius:2px;overflow:hidden}.php i{display:block;height:100%;width:100%;background:#7FF0F3}
@@ -2610,13 +2629,14 @@ function physHTML(c){
 function crewCard(id,lineOverride){
   const c=S.crew.find(x=>x.id===id); if(!c) return;
   const line=lineOverride||sayLine(c);
-  const where=c.room?`${ROOMS[S.rooms[c.room].type].name} (${floorName(+c.room.split(':')[0])})`:isGuard(c)?'Exterior guard, outside':'Lobby, no job yet';
+  const where=c.ko?'Left behind at the '+c.ko.n:c.room?`${ROOMS[S.rooms[c.room].type].name} (${floorName(+c.room.split(':')[0])})`:isGuard(c)?'Exterior guard, outside':'Lobby, no job yet';
   const RK=RANKS[rankOf(c)],nx=c.isCmd?'':rankOf(c)===0?` · Rare at ${RARE_XP} XP (now ${Math.floor(c.xp||0)})`:rankOf(c)===1?` · Legendary at ${LEG_XP} XP and ${LEG_RAIDS} raids (${Math.floor(c.xp||0)} XP, ${c.battles||0} raids)`:'';
-  const tags=`<span class="tag" style="background:${RK.col};color:#111">${RK.name.toUpperCase()}</span> `+(petOf(c)?`<span class="tag">${petOf(c).e} ${esc(petLabel(c))}</span> `:'')+(c.exClone?'<span class="tag ok">EX-CLONE</span> ':'')+(c.hurt>0?'<span class="tag bad">KNOCKED OUT</span>':'');
+  const tags=`<span class="tag" style="background:${RK.col};color:#111">${RK.name.toUpperCase()}</span> `+(petOf(c)?`<span class="tag">${petOf(c).e} ${esc(petLabel(c))}</span> `:'')+(c.exClone?'<span class="tag ok">EX-CLONE</span> ':'')+(c.ko?'<span class="tag bad">LEFT BEHIND</span>':c.hurt>0?'<span class="tag bad">KNOCKED OUT</span>':'');
   const st=s=>{const b=gearBonus(c,s);return `<b>${Math.floor(c[s])+b}</b>${b?`<small>+${b} bonus</small>`:''}`};
   openSheet(esc(c.name),`
     <div class="cmd-row"><div class="portrait">${personHTML(c)}</div><div class="bubble" style="flex:1">${esc(line)}</div></div>
     <div class="row" style="align-items:center"><span class="tag">${esc(titleOf(c))}</span>${tags}<span class="muted" style="font-size:12px">${esc(where)}${esc(nx)}</span></div>
+    ${c.ko?`<div class="list">${koRow(c,'card')}</div>`:''}
     ${physHTML(c)}
     <div class="stats">
       <div class="stat"><span class="label">Strength</span>${st('str')}</div>
@@ -2743,7 +2763,7 @@ function assignSheet(id){
 }
 function crewList(){
   const items=S.crew.map(c=>`<button class="li" data-act="card" data-id="${c.id}"><span class="mini">${personHTML(c)}</span>
-    <span class="grow"><b>${esc(c.name)} <span style="color:${RANKS[rankOf(c)].col};font-size:11px">${RANKS[rankOf(c)].name}${petOf(c)?' '+petOf(c).e:''}</span></b><span>${esc(titleOf(c))} · ${c.room?esc(ROOMS[S.rooms[c.room].type].name):isGuard(c)?'Exterior guard':'Lobby'}</span><span style="display:block">${icon('ninja')} ${PHYS[physOf(c)]} · ${gchip('weapon',curGear(c,'weapon'))}${esc(WEAPONS[curGear(c,'weapon')].name)} ${gchip('armor',curGear(c,'armor'))}</span></span>
+    <span class="grow"><b>${esc(c.name)} <span style="color:${RANKS[rankOf(c)].col};font-size:11px">${RANKS[rankOf(c)].name}${petOf(c)?' '+petOf(c).e:''}</span></b><span>${esc(titleOf(c))} · ${c.ko?'<b style="color:var(--bad)">Left behind at the '+esc(c.ko.n)+'</b>':c.room?esc(ROOMS[S.rooms[c.room].type].name):isGuard(c)?'Exterior guard':'Lobby'}</span><span style="display:block">${icon('ninja')} ${PHYS[physOf(c)]} · ${gchip('weapon',curGear(c,'weapon'))}${esc(WEAPONS[curGear(c,'weapon')].name)} ${gchip('armor',curGear(c,'armor'))}</span></span>
     <span class="tag ${c.mood<35?'bad':''}">${moodWord(c.mood)}</span></button>`).join('');
   const jail=S.jail.length?`<div class="label">In the Holding Cell</div><div class="list">${S.jail.map(p=>`<button class="li" data-act="prisoner" data-id="${p.id}"><span class="mini">${personHTML(p)}</span><span class="grow"><b>${esc(p.name)}</b><span>Caught clone · may sneak out in ${mins(Math.max(0,(p.escapeAt||S.t+jailTime())-S.t))} · tap to talk</span></span></button>`).join('')}</div>`:'';
   openSheet(`Crew · ${S.crew.length}/${crewCap()}`,`<div class="row"><button class="btn primary" data-act="recruit">${icon('plus')} RECRUIT · $2,500</button><button class="btn" data-act="auto-all">AUTO ASSIGN JOBS</button></div><div class="muted" style="font-size:12px">Clones caught so far: ${S.caught}. Train crew in the Dojo to grow from Novice to Advanced physique.</div><div class="list">${items}</div>${jail}`);
@@ -3552,11 +3572,11 @@ const expChance=(P,E)=>clamp(1/(1+Math.exp(-4*(P/E-1))),.03,.97);
 let expPlan=null;
 function expeditionSheet(tabs){
   if(S.inside){const I=S.inside,b=findBase(I.base),left=I.rooms.filter(r=>!r.done).length;
-    if(b){openSheet('Battle Ready',`${tabs}<div class="li"><span class="wv">${enemyArt(b.art)}</span><span class="grow"><b>Your squad is inside the ${esc(b.name)}</b><span>${esc(b.where)} · ${left} room${left>1?'s':''} left${I.got?' · loot from inside '+money(I.got):''}</span></span></div><button class="btn primary" data-act="ienter">GO BACK IN</button><button class="btn" data-act="ileave">LEAVE THE BASE${I.got?' · KEEP '+money(I.got):''}</button>`);return}
+    if(b){openSheet('Battle Ready',`${tabs}<div class="li"><span class="wv">${enemyArt(b.art)}</span><span class="grow"><b>Your squad is inside the ${esc(b.name)}</b><span>${esc(b.where)} · ${left} room${left>1?'s':''} left${I.got?' · loot from inside '+money(I.got):''}</span></span></div><button class="btn primary" data-act="ienter">GO BACK IN</button><button class="btn" data-act="ileave">LEAVE THE BASE${I.got?' · KEEP '+money(I.got):''}</button>${koPanel()}`);return}
     insideEnd()}
-  if(S.exp){const b=findBase(S.exp.base);openSheet('Battle Ready',`${tabs}<div class="li"><span class="veh">${vehArt(S.exp.veh)}</span><span class="grow"><b>Squad on the way to ${esc(b.name)}</b><span>${esc(b.where)} · back in ${fmtT(S.exp.end-S.t)} · ${Math.round(S.exp.chance*100)}% win chance</span></span></div><div class="muted" style="font-size:12px">Only one expedition can be out at a time. The squad and their vehicle are away until they get back.</div>`);return}
+  if(S.exp){const b=findBase(S.exp.base);openSheet('Battle Ready',`${tabs}<div class="li"><span class="veh">${vehArt(S.exp.veh)}</span><span class="grow"><b>Squad on the way to ${esc(b.name)}</b><span>${esc(b.where)} · back in ${fmtT(S.exp.end-S.t)} · ${Math.round(S.exp.chance*100)}% win chance</span></span></div><div class="muted" style="font-size:12px">Only one expedition can be out at a time. The squad and their vehicle are away until they get back.</div>${koPanel()}`);return}
   const list=EBASES[mapKey()].map(b=>{const lk=baseLock(b);return `<button class="li" data-act="eplan" data-b="${b.id}" ${lk?'disabled':''}><span class="wv">${enemyArt(b.art)}</span><span class="grow"><b>${esc(b.name)}</b><span>${esc(b.fac)} · ${esc(b.where)} · Power ${basePow(b)} · Loot ${money(b.loot)}</span>${lk?`<span style="display:block;color:var(--warn)">${esc(lk)}</span>`:''}</span></button>`}).join('');
-  openSheet('Battle Ready',`${tabs}<div class="muted" style="font-size:12px">Send your top 3 soldiers in one vehicle to raid a bad guy base. Only one expedition can be out at a time. Beaten bases rebuild stronger.</div><div class="list">${list}</div>`);
+  openSheet('Battle Ready',`${tabs}${koPanel()}<div class="muted" style="font-size:12px">Send your top 3 soldiers in one vehicle to raid a bad guy base. Only one expedition can be out at a time. Beaten bases rebuild stronger.</div><div class="list">${list}</div>`);
 }
 function planSheet(bid){
   const b=findBase(bid),avail=S.crew.filter(c=>!c.away&&!c.hurt&&!c.clone);
@@ -3669,6 +3689,38 @@ const inPow=()=>{const I=S.inside;if(!I) return 0;return inSquad().reduce((a,c)=
 const inChance=r=>clamp(1/(1+Math.exp(-4*(inPow()/Math.max(1,r.R)-1))),.03,.99);
 const inOpen=()=>S.inside.rooms.every(r=>r.boss||r.done);
 const inMini=c=>`<span class="mini">${personHTML(Object.assign({},c,{_aim:1})).replace(/ data-cid="[^"]*"/g,'')}</span>`;
+// Phoenix (December 29): anyone knocked out when the squad loses a room fight is left behind, out cold on the floor with
+// cartoon X eyes (not hurt for good), until you pay to bring them home. Strong, upgraded fighters cost a lot more than weak ones:
+// the price grows with their fighting power, adds a share of their weapon and armor's value (upgrades too), and goes up for Rare and Legendary.
+const IN_RANKMUL=[1,1.3,1.6];
+const rescueCost=c=>{const gv=['weapon','armor'].reduce((a,k)=>{const g=curGear(c,k);return a+(g==='none'||!GEAR[k][g]?0:gearValue(k,g,gearLv(c,k)))},0);
+  return Math.max(500,Math.round((400+90*Math.pow(Math.max(1,memberPow(c)),1.25)+.15*gv)*IN_RANKMUL[rankOf(c)]/100)*100)};
+const leftBehind=()=>S.crew.filter(c=>c.ko);
+// the same rule as a lost base defense: the Commander and anyone in Ninja Plate or better never get knocked out, so they never get left behind
+const inSafe=c=>!!(c.isCmd||armorDef(c)>=3);
+const IN_XP='M2.6 1.6 7.4 7.4M7.4 1.6 2.6 7.4M12.6 1.6 17.4 7.4M17.4 1.6 12.6 7.4';
+const inXE=`<i class="inx" aria-hidden="true"><svg viewBox="0 0 20 9"><path d="${IN_XP}" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="${IN_XP}" stroke="#1a1520" stroke-width="1.8" stroke-linecap="round"/></svg></i>`;
+const inKoMini=c=>`<span class="inko">${inMini(c)}${inXE}</span>`;
+const koRow=(c,from)=>`<div class="li inkorow">${inKoMini(c)}<span class="grow"><b>${esc(c.name)}</b><span>Out cold in the ${esc(c.ko.room||'base')} of the ${esc(c.ko.n)}</span></span><button class="btn${S.res.credits>=c.ko.cost?' primary':''}" data-act="irescue" data-id="${c.id}"${from?` data-from="${from}"`:''}>RESCUE · ${money(c.ko.cost)}</button></div>`;
+const koPanel=()=>{const L=leftBehind();return L.length?`<div class="label" style="margin-top:6px">Left behind</div><div class="muted" style="font-size:12px">Knocked out in a lost fight inside an enemy base. They're out cold, not hurt for good: pay to bring them home.</div><div class="list">${L.map(c=>koRow(c)).join('')}</div>`:''};
+function rescue(c){if(!c||!c.ko) return false;const cost=c.ko.cost;
+  if(S.res.credits<cost){toast(`You need ${money(cost-S.res.credits)} more to rescue ${c.name}. Fly a mission or raid a base to earn it.`,'bad');return false}
+  S.res.credits-=cost;const n=c.ko.n;delete c.ko;c.away=false;c.hurt=Math.max(c.hurt||0,30);save();updateHUD();renderWorldSoon();
+  toast(`${c.name} is home from the ${n}! They need a short rest to shake it off.`,'ok');return true}
+// Phoenix (December 29): the boss drops their own gear too: a weapon, armor or an outfit, better at stronger bases.
+// The squad member it helps most puts it on; if nobody needs it, it goes on the Armory rack, or it sells if there's no room.
+function inDrop(E){const roll=Math.random(),kind=roll<.45?'weapon':roll<.8?'armor':'outfit',cat=GEAR[kind],cap=500*E;
+  const all=Object.keys(cat).filter(k=>cat[k].cost>0).sort((a,b)=>cat[b].cost-cat[a].cost),ok=all.filter(k=>cat[k].cost<=cap);
+  return {kind,key:ok.length?pick(ok.slice(0,2)):all[all.length-1]}}
+const gearScore=(kind,key,lv)=>kind==='weapon'?(WEAPONS[key].dmg||0)*lvMul(lv):kind==='armor'?(ARMOR[key].def||0)*lvMul(lv):(OUTFITS[key]||OUTFITS.jumpsuit).cost;
+function inGiveDrop(sq,d){const {kind,key}=d,G=GEAR[kind][key],lk=LVK[kind],out={kind,key,name:G.name,desc:G.desc||''};
+  const best=sq.map(c=>({c,gain:gearScore(kind,key,1)-gearScore(kind,curGear(c,kind),lk?gearLv(c,kind):1)})).filter(x=>x.gain>0).sort((a,b)=>b.gain-a.gain||memberPow(b.c)-memberPow(a.c))[0];
+  if(best){const c=best.c,old=curGear(c,kind),def=kind==='outfit'?'jumpsuit':'none';let msg='';
+    if(lk&&old!==def&&!armories().length){const v=gearValue(kind,old,gearLv(c,kind));S.res.credits+=v;msg=` The old ${GEAR[kind][old].name} sold for ${money(v)}.`}
+    msg+=swapGear(c,kind,key);out.who=c.id;out.text=`${c.name} put it on.${msg}`}
+  else if(lk&&armories().length&&stock().length<armoryCap()){stock().push({g:kind,k:key,lv:1});out.text='Nobody in the squad needed it, so it went on your Armory rack.'}
+  else{const v=gearValue(kind,key,1);S.res.credits+=v;out.text=`Nobody in the squad needed it${lk?' and there was no room on an Armory rack':''}, so it sold for ${money(v)}.`}
+  return out}
 // a won raid opens the way in: the rooms, their bad guys and prizes are rolled now and saved, so the squad can go in later
 function insideMake(b,squad,E){if(S.inside) insideEnd();
   const roster=FAC_ROSTER[b.fac]||FAC_ROSTER['Badlands Gang'],cm=IN_CMD[b.fac]||IN_CMD['Badlands Gang'],mul=1+.03*level(),extra=E>=240?1:0,
@@ -3687,10 +3739,10 @@ function insideMake(b,squad,E){if(S.inside) insideEnd();
   S.inside={base:b.id,E,squad:squad.map(c=>c.id),hp:Object.fromEntries(squad.map(c=>[c.id,100])),fire:1,got:0,rooms,nag:true};
   squad.forEach(c=>c.away=true)}
 // the squad comes home: anyone knocked out inside needs time to heal, like after a lost raid
-function insideEnd(){const I=S.inside;if(!I) return;inSquad().forEach(c=>{c.away=false;if(!(I.hp[c.id]>0)) c.hurt=Math.max(c.hurt||0,30)});S.inside=null;save();renderWorldSoon()}
+function insideEnd(){const I=S.inside;if(!I) return;inSquad().forEach(c=>{if(c.ko) return;c.away=false;if(!(I.hp[c.id]>0)) c.hurt=Math.max(c.hurt||0,30)});S.inside=null;save();renderWorldSoon()}
 // the cutaway: the squad's health on top, then the four rooms (the Commander's Office stays locked until the other three are clear)
 function insideHTML(){const I=S.inside,sq=inSquad(),open=inOpen(),left=I.rooms.filter(r=>!r.boss&&!r.done).length,cmd=I.rooms.find(r=>r.boss).foes.find(f=>f.boss);
-  const crew=sq.map(c=>{const h=I.hp[c.id]||0;return `<div class="insm${h>0?'':' ko'}">${inMini(c)}<span class="grow"><b>${esc(c.name)}</b><i class="hpb"><b style="width:${h}%;background:${h>60?'var(--ok)':h>25?'var(--warn)':'var(--bad)'}"></b></i><span>${h>0?h+' health':'KNOCKED OUT'}</span></span></div>`}).join('');
+  const crew=sq.map(c=>{const h=I.hp[c.id]||0;return `<div class="insm${h>0?'':' ko'}">${h>0?inMini(c):inKoMini(c)}<span class="grow"><b>${esc(c.name)}</b><i class="hpb"><b style="width:${h}%;background:${h>60?'var(--ok)':h>25?'var(--warn)':'var(--bad)'}"></b></i><span>${h>0?h+' health':'KNOCKED OUT'}</span></span></div>`}).join('');
   const tile=(r,i)=>{const lock=r.boss&&!open,ch=Math.round(inChance(r)*100),col=ch>=70?'ok':ch>=40?'gold':'bad';
     if(!inLit(r)){// pitch black: nothing to see until your squad goes in, just eyes in the dark
       const ey=r.foes.slice(-4),eyes=ey.map((f,j)=>`<i class="ineye${f.boss?' big':''}" style="left:${14+Math.round(j*66/ey.length)+((i*7+j*5)%9)}%;top:${30+((i*29+j*41)%36)}%;animation-delay:${((i*7+j*3)%10)/4}s"></i>`).join('');
@@ -3701,7 +3753,7 @@ function insideHTML(){const I=S.inside,sq=inSquad(),open=inOpen(),left=I.rooms.f
     return `<button class="inroom room ${r.t}${r.done?' done':''}${lock?' lock':''}" data-act="iroom" data-i="${i}" ${r.done||lock?'disabled':''} aria-label="${esc(r.name)}">${inDecor(r.t)}<span class="shade"></span>
       <span class="rh"><span class="rn">${IN_IC[r.t]} ${esc(r.name)}</span></span><span class="infoes">${foes}</span>
       <span class="intags">${r.done?'<span class="tag ok">CLEARED</span>':lock?'<span class="tag">🔒 CLEAR 3 ROOMS</span>':`<span class="tag ${col}">${ch}% WIN</span><span class="tag gold">${money(r.prize)}</span>`}</span></button>`};
-  const tip=open?`The Commander's Office is open. The boss is waiting in the dark: tap it to send your squad in.`
+  const tip=open?`The Commander's Office is open. The boss is waiting in the dark with the biggest prize and their own gear: tap it to send your squad in.`
     :`Every room is pitch black until your squad goes in. Tap one to send them in, and clear ${left===3?'all three':left+' more'} to open the Commander's Office. One room is the Armory (more firepower) and one is the Med Bay (it patches your squad up).`;
   return `<div class="muted" style="font-size:12px">${tip}</div><div class="insq">${crew}</div>${I.fire>1||I.got?`<div class="insq">${I.fire>1?`<span class="tag ok">FIREPOWER +${Math.round((I.fire-1)*100)}%</span>`:''}${I.got?`<span class="tag gold">LOOT FROM INSIDE ${money(I.got)}</span>`:''}</div>`:''}
     <div class="inmap">${I.rooms.map(tile).join('')}</div><button class="btn" data-act="ileave">LEAVE THE BASE${I.got?' · KEEP '+money(I.got):''}</button>`}
@@ -3716,22 +3768,25 @@ function inFight(i){const I=S.inside;if(!I) return;const r=I.rooms[i];if(!r||r.d
     const L=300*clamp(.1+.5*q*q,.06,.8),w=alive.map(()=>Math.random()+.3),tw=w.reduce((a,x)=>a+x,0);
     alive.forEach((c,j)=>{I.hp[c.id]=Math.max(0,Math.round(I.hp[c.id]-L*w[j]/tw))});
     if(!alive.some(c=>I.hp[c.id]>0)){const best=[...alive].sort((x,y)=>memberPow(y)-memberPow(x))[0];I.hp[best.id]=10}}
-  else{// a lost fight: about half the squad goes down, and the rest carry them out
-    const o=[...alive].sort(()=>Math.random()-.5),down=Math.min(alive.length-1,Math.max(1,Math.round(alive.length/2)));
-    o.forEach((c,j)=>{I.hp[c.id]=j<down?0:Math.max(5,Math.round(I.hp[c.id]*rnd(.3,.6)))})}
+  else{// a lost fight: about half the squad goes down (never the Commander or anyone in Ninja Plate or better), and the rest get out
+    const o=[...alive].sort(()=>Math.random()-.5).sort((x,y)=>inSafe(x)-inSafe(y)),down=Math.min(alive.length-1,Math.max(1,Math.round(alive.length/2)));
+    o.forEach((c,j)=>{I.hp[c.id]=j<down&&!inSafe(c)?0:Math.max(5,Math.round(I.hp[c.id]*rnd(.3,.6)))})}
   const hp1=Object.assign({},I.hp),cmd=r.foes.find(f=>f.boss);let fx='',res;
   if(win){r.done=true;S.res.credits+=r.prize;I.got+=r.prize;S.xp+=r.boss?60:15;sq.forEach(c=>c.xp=(c.xp||0)+(r.boss?60:20));
     if(r.fx==='fire'){I.fire=+((I.fire||1)*IN_FIRE).toFixed(3);fx='Your squad grabbed their spare guns: +25% firepower for the rest of this base.'}
     if(r.fx==='heal'){sq.forEach(c=>{I.hp[c.id]=Math.min(100,(I.hp[c.id]||0)+IN_HEAL)});fx='Your squad patched up in their Med Bay: +50 health each, and anyone knocked out is back up.'}
-    if(r.boss){S.res.tech+=r.tech;
+    if(r.boss){S.res.tech+=r.tech;const dr=inGiveDrop(sq,inDrop(I.E||r.R));
       res=`${badge('trophy')}<div class="label" style="text-align:center">BASE CLEARED!</div><div class="muted" style="text-align:center">Your squad beat the ${esc(cmd.name)} and cleared every room of the ${esc(b.name)}.</div>
         <div class="stats"><div class="stat"><span class="label">Prize</span><b>+${money(r.prize)}</b></div><div class="stat"><span class="label">Tech</span><b>+${r.tech}</b></div><div class="stat"><span class="label">Squad XP</span><b>+60</b></div></div>
+        <div class="indrop"><span class="indart">${gearArt(dr.kind,dr.key)}</span><span class="grow"><span class="label">The boss's ${dr.kind==='weapon'?'weapon':dr.kind==='armor'?'armor':'outfit'}</span><b>${esc(dr.name)}</b><span>${esc(dr.desc)}</span><span class="who">${esc(dr.text)}</span></span></div>
         <div class="muted" style="text-align:center">Loot from inside the base: ${money(I.got)}</div><button class="btn primary" data-close>OKAY</button>`;
       insideEnd()}
     else res=`<div class="label" style="text-align:center">${esc(r.name.toUpperCase())} CLEARED!</div><div class="stats"><div class="stat"><span class="label">Prize</span><b>+${money(r.prize)}</b></div><div class="stat"><span class="label">Squad XP</span><b>+20</b></div></div>${fx?`<div class="muted" style="text-align:center">${fx}</div>`:''}
         <button class="btn primary" data-act="iback">${inOpen()?"ON TO THE COMMANDER'S OFFICE":'PICK THE NEXT ROOM'}</button>`}
-  else{const ko=sq.filter(c=>!(I.hp[c.id]>0)).map(c=>esc(c.name.split(' ')[0])),got=I.got;
-    res=`${badge('dizzy')}<div class="label" style="text-align:center">YOUR SQUAD PULLED OUT</div><div class="muted" style="text-align:center">The bad guys held the ${esc(r.name)}. Your squad got out${got?` with ${money(got)} from inside`:''}, and the raid win still counts.${ko.length?` ${ko.join(' and ')} got knocked out and need${ko.length>1?'':'s'} time to heal.`:''}</div><button class="btn primary" data-close>OKAY</button>`;
+  else{const got=I.got,koC=sq.filter(c=>!(I.hp[c.id]>0)&&!inSafe(c)),nm=koC.map(c=>esc(c.name.split(' ')[0]));
+    koC.forEach(c=>{c.ko={b:b.id,n:b.name,room:r.name,at:S.t,cost:rescueCost(c)}});
+    res=`${badge('dizzy')}<div class="label" style="text-align:center">YOUR SQUAD PULLED OUT</div><div class="muted" style="text-align:center">The bad guys held the ${esc(r.name)}. Your squad got out${got?` with ${money(got)} from inside`:''}, and the raid win still counts.${koC.length?` ${nm.join(' and ')} got knocked out and ${koC.length>1?'are':'is'} still lying on the floor in there, out cold. Pay to get them back.`:''}</div>
+      ${koC.length?`<div class="list" id="inkolist">${koC.map(c=>koRow(c)).join('')}</div><button class="btn" data-act="ikolater">LATER</button>`:'<button class="btn primary" data-close>OKAY</button>'}`;
     insideEnd()}
   save();
   openSheet((r.boss?'Boss fight: ':'')+esc(r.name),`<div class="muted" style="font-size:12px">${esc(b.name)} · ${esc(inWho(r))} · ${Math.round(ch*100)}% win</div>${inSceneHTML(r,alive)}<button class="btn" id="inskip">SKIP</button><div id="inres" hidden>${res}</div>`);
@@ -3747,7 +3802,7 @@ const IN_X=(r,f,i)=>f.boss?.8:r.boss?.56+i*.1:.56+i*(.32/Math.max(1,r.foes.lengt
 function inSceneHTML(r,sq){
   return `<div class="raid inscene" id="inscene">${inDecor(r.t)}<canvas id="infx"></canvas>
     ${r.foes.map((f,i)=>`<div class="inf foe${f.boss?' boss':''}" data-i="${i}" style="left:${(IN_X(r,f,i)*100).toFixed(1)}%;z-index:${f.boss?3:EDEF[f.k].h>60?1:2}">${f.boss?'<span class="incrown">👑</span>':''}<i class="hpb"><b></b></i><img src="${ESPR[f.k].src}" style="height:${Math.round(EDEF[f.k].h*(f.boss?1.6:.9))}px" alt=""></div>`).join('')}
-    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${10+i*10}%"><i class="hpb"><b></b></i>${inMini(c)}</div>`).join('')}<i class="inlights"></i></div>`}
+    ${sq.map((c,i)=>`<div class="inf me" data-i="${i}" style="left:${10+i*10}%"><i class="hpb"><b></b></i>${inMini(c)}${inXE}</div>`).join('')}<i class="inlights"></i></div>`}
 function playRoom(r,sq,hp0,hp1,win,done){const box=$('#inscene');if(!box){done();return}const cv=$('#infx'),W=box.clientWidth,H=box.clientHeight;cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const me=[...box.querySelectorAll('.inf.me')],fo=[...box.querySelectorAll('.inf.foe')],n=fo.length,T=win?3.4+2.4*Math.random():4.4,koF=[],endF=[],koM=[];
   // when each bad guy goes down (the boss last), and when each squad member who ends at zero health goes down
@@ -6933,6 +6988,11 @@ $('#panel').addEventListener('click',e=>{
   else if(a==='ienter'||a==='iback') openInside();
   else if(a==='iroom') inFight(+b.dataset.i);
   else if(a==='ileave'){const I=S.inside;if(!I) return;const got=I.got;insideEnd();closeSheet();toast(got?`Your squad left the base with ${money(got)} from inside. The raid win still counts.`:'Your squad left the base. The raid win still counts.','ok')}
+  else if(a==='irescue'){const c=S.crew.find(x=>x.id===id);if(!rescue(c)) return;if(b.dataset.from==='card'){crewCard(id);return}
+    const row=b.closest('.inkorow');if(row){const k=row.querySelector('.inko');if(k) k.classList.add('up');const t=document.createElement('span');t.className='tag ok';t.textContent='HOME';b.replaceWith(t)}
+    document.querySelectorAll('#panel [data-act="irescue"]').forEach(x=>{const cc=S.crew.find(y=>y.id===+x.dataset.id);if(cc&&cc.ko) x.classList.toggle('primary',S.res.credits>=cc.ko.cost)});
+    if(!document.querySelector('#inkolist [data-act="irescue"]')){const l=document.querySelector('#panel [data-act="ikolater"]');if(l){l.textContent='OKAY';l.classList.add('primary')}}}
+  else if(a==='ikolater'){closeSheet();if(leftBehind().length) toast('Rescue them any time: open Battle Ready, then ATTACK A BASE.','warn')}
   else if(a==='etog'){const i=expPlan.squad.indexOf(id);if(i>=0) expPlan.squad.splice(i,1);else{if(expPlan.squad.length>=3) expPlan.squad.shift();expPlan.squad.push(id)}planSheet(expPlan.base)}
   else if(a==='eveh'){expPlan.veh=b.dataset.v;planSheet(expPlan.base)}
   else if(a==='elaunch'){if(S.exp||S.inside||!expPlan||!expPlan.squad.length||!expPlan.veh) return;S.exp={base:expPlan.base,squad:[...expPlan.squad],veh:expPlan.veh,start:S.t,end:S.t+expPlan.dur,chance:expPlan.ch};
